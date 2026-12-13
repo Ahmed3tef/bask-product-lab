@@ -41,10 +41,11 @@ export const PRODUCTS: Record<ProductId, ProductDefinition> = {
     description: "Amber glass for liquids, white plastic for tablets.",
     target: [0, 0.5, 0],
     presets: {
-      threeQuarter: { azimuth: 20, elevation: 10, distance: 2.6 },
-      front: { azimuth: 0, elevation: 6, distance: 2.6 },
-      side: { azimuth: 90, elevation: 6, distance: 2.6 },
-      back: { azimuth: 180, elevation: 6, distance: 2.6 },
+      // Elevation matches the reference photo (≈7–8°).
+      threeQuarter: { azimuth: 20, elevation: 10, distance: 2.3 },
+      front: { azimuth: 0, elevation: 8, distance: 2.3 },
+      side: { azimuth: 90, elevation: 8, distance: 2.3 },
+      back: { azimuth: 180, elevation: 8, distance: 2.3 },
     },
     orbit: { minDistance: 1.4, maxDistance: 4.5, maxPolarAngle: 100 * DEG },
     shadow: { scale: 1.6, far: 0.6 },

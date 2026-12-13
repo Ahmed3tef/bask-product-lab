@@ -25,11 +25,16 @@ export function StudioLighting() {
       <directionalLight position={[0, 3, -4]} intensity={0.7} />
 
       <Environment resolution={256} frames={1}>
+        {/* The studio itself: light gray all round, so glossy surfaces never reflect black. */}
+        <color attach="background" args={["#8f8d88"]} />
         {/* Key softbox: the bright strip on the upper-left of glossy surfaces. */}
-        <Lightformer form="rect" intensity={3} position={[-3, 2.5, 2]} scale={[2, 4, 1]} target={[0, 0.5, 0]} />
-        <Lightformer form="rect" intensity={1.1} position={[3, 1.5, 2]} scale={[2, 3, 1]} target={[0, 0.5, 0]} />
-        <Lightformer form="rect" intensity={1.8} position={[0, 3, -3]} scale={[4, 1.5, 1]} target={[0, 0.5, 0]} />
-        <Lightformer form="circle" intensity={1} position={[0, 5, 0]} scale={3} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={7} position={[-3, 2.2, 2.2]} scale={[1.4, 5, 1]} target={[0, 0.5, 0]} />
+        {/* Fill: a softer, dimmer strip on the right. */}
+        <Lightformer form="rect" intensity={2.2} position={[3.2, 1.6, 1.8]} scale={[1.2, 4, 1]} target={[0, 0.5, 0]} />
+        {/* Rim: separates the shoulder and cap from the backdrop. */}
+        <Lightformer form="rect" intensity={2.5} position={[0, 3, -3]} scale={[4, 1.5, 1]} target={[0, 0.5, 0]} />
+        {/* Overhead softbox: lifts the cap top and the top of the shoulder. */}
+        <Lightformer form="rect" intensity={3} position={[0, 5, 0.5]} scale={[4, 4, 1]} target={[0, 0, 0]} />
       </Environment>
 
       <ContactShadows

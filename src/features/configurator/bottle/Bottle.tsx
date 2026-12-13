@@ -2,15 +2,20 @@
 
 import { BOTTLE_SPECS } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
+import { LiquidBottle } from "./LiquidBottle";
 
-/**
- * M0 placeholder: proportioned primitives from the spec, so framing, shadows
- * and switching can be checked. M2 replaces this with BottleBody (lathe),
- * BottleCap (ribbed), BottleLabel (CanvasTexture), BottleLiquid, BottleContents.
- */
+/** Picks the vessel from the product type: amber glass for liquids, white plastic for tablets. */
 export function Bottle() {
   const variant = useConfiguratorStore((s) => s.bottle.variant);
-  const spec = BOTTLE_SPECS[variant];
+  return variant === "liquid" ? <LiquidBottle /> : <TabletBottlePlaceholder />;
+}
+
+/**
+ * Placeholder until the white tablet bottle is built: proportioned
+ * primitives from the spec so framing and switching still work.
+ */
+function TabletBottlePlaceholder() {
+  const spec = BOTTLE_SPECS.tablet;
   const { bodyRadius, bodyHeight, capRadius, capHeight, label } = spec;
   const labelHeight = label.yMax - label.yMin;
 

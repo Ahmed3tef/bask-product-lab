@@ -3,6 +3,7 @@
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
+import { NeutralToneMapping } from "three";
 import { Bottle } from "../bottle/Bottle";
 import { Carton } from "../carton/Carton";
 import { STUDIO } from "../config/specs";
@@ -65,7 +66,12 @@ export default function ProductCanvas() {
       dpr={dpr}
       camera={{ fov: 35, near: 0.05, far: 50, position: [0.9, 0.9, 2.5] }}
       gl={{ antialias: true }}
-      onCreated={() => setViewerStatus("ready")}
+      onCreated={({ gl }) => {
+        // Khronos PBR Neutral: keeps white packaging white and brand colors true,
+        // where the default ACES curve grays whites and shifts hues.
+        gl.toneMapping = NeutralToneMapping;
+        setViewerStatus("ready");
+      }}
     >
       <color attach="background" args={[STUDIO.background]} />
       <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(FULL_DPR)} />

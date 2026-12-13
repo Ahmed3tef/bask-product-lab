@@ -7,18 +7,53 @@
  * resting on y = 0.
  */
 
-export const BOTTLE_SPECS = {
-  liquid: {
-    totalHeight: 1,
-    bodyHeight: 0.77,
-    bodyRadius: 0.31,
-    neckRadius: 0.2,
-    capRadius: 0.325,
-    capHeight: 0.23,
-    label: { yMin: 0.17, yMax: 0.6 },
-    colors: { glass: "#6E3814", cap: "#1F2023", label: "#EFEFED" },
-    roughness: { glass: 0.08, cap: 0.42, label: 0.84 },
+/**
+ * Amber liquid bottle. Proportions were measured from the silhouette of
+ * `images/Liquid Pharmaceutical Bottle.jpeg` (camera ≈ 7° elevation),
+ * normalized so the cap top is at y = 1. They override the written spec
+ * where the two disagree (the spec's 0.31 body radius reads too wide
+ * against the photo; the measured value is 0.2685).
+ */
+export const LIQUID_BOTTLE = {
+  body: {
+    radius: 0.2685,
+    /** Rounded heel: elliptical, from the base contact ring up to the straight wall. */
+    heel: { radius: 0.06, height: 0.065 },
+    /** Center of the base sits slightly higher than the contact ring (push-up). */
+    pushUp: 0.005,
+    straightTop: 0.68,
   },
+  /** Measured outer shoulder silhouette (radius, height), bottom to top. */
+  shoulder: [
+    [0.2685, 0.68],
+    [0.2675, 0.7],
+    [0.264, 0.714],
+    [0.2595, 0.726],
+    [0.253, 0.738],
+    [0.245, 0.75],
+    [0.234, 0.762],
+    [0.219, 0.774],
+    [0.203, 0.784],
+    [0.1935, 0.794],
+    [0.19, 0.806],
+  ],
+  neck: { radius: 0.19, top: 0.965, lipRadius: 0.01, innerRadius: 0.17 },
+  wall: { side: 0.012, base: 0.03 },
+  cap: {
+    radius: 0.2137,
+    top: 1,
+    topEdgeRadius: 0.009,
+    ribs: { count: 90, depth: 0.0035, bottom: 0.846, top: 0.986 },
+    skirt: { radius: 0.2077, bottom: 0.817, top: 0.839 },
+    groove: { radius: 0.2045, height: 0.004 },
+    innerRadius: 0.196,
+  },
+  label: { bottom: 0.086, top: 0.666, arcDegrees: 330, offset: 0.0015 },
+  liquid: { fill: 0.73, gap: 0.0025, meniscus: 0.005 },
+  colors: { cap: "#1C1D20", label: "#EFEEEA", ink: "#2B3640", rule: "#8D9399" },
+} as const;
+
+export const BOTTLE_SPECS = {
   tablet: {
     totalHeight: 1,
     bodyHeight: 0.78,
