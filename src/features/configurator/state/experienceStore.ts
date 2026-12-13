@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import type { CameraPresetId } from "../config/catalog";
+import type { ViewId } from "../config/product.schema";
+import { hasTablets, useConfiguratorStore } from "./configuratorStore";
 
 export type ViewerStatus = "loading" | "ready" | "context-lost" | "error";
 
@@ -10,7 +12,7 @@ type ExperienceState = {
   cameraRequest: { preset: CameraPresetId; nonce: number };
   /** True while the user drags or zooms. Auto-rotate pauses meanwhile. */
   isInteracting: boolean;
-  /** Animation target for the carton flaps (driven in M4). */
+  /** Animation target for the box flaps. */
   cartonOpen: boolean;
   viewerStatus: ViewerStatus;
   /**
@@ -20,18 +22,27 @@ type ExperienceState = {
    */
   tabletFill: { shown: number; requested: number } | null;
   /**
-   * True while the user is editing a product's tablets. The scene brings
-   * the tablets into view: the carton opens and lifts its front blister
-   * pack, an opaque bottle previews as translucent.
+   * True while the user is editing the tablets. The scene brings them into
+   * view: the box opens and lifts its front blister pack, an opaque bottle
+   * previews as translucent.
    */
   tabletFocus: boolean;
-  /** Blister packs shown vs. needed, and whether the cavity grid fits the card. Null off the carton. */
+  /** Blister packs shown vs. needed, and whether the cavity grid fits the card. Null off the box. */
   cartonFill: { packs: number; needed: number; fits: boolean } | null;
+  /** "Show tablet": the stage shows the tablet on its own instead of the product. */
+  showTablet: boolean;
+  /**
+   * What the stage has actually finished transitioning to. Shadows bake only
+   * once the incoming object has settled at full size.
+   */
+  stage: { view: ViewId; settled: boolean };
 
   setAutoRotate: (on: boolean) => void;
   setTabletFill: (fill: { shown: number; requested: number } | null) => void;
   setTabletFocus: (on: boolean) => void;
   setCartonFill: (fill: { packs: number; needed: number; fits: boolean } | null) => void;
+  setShowTablet: (on: boolean) => void;
+  setStage: (stage: { view: ViewId; settled: boolean }) => void;
   requestCamera: (preset: CameraPresetId) => void;
   setInteracting: (on: boolean) => void;
   setCartonOpen: (open: boolean) => void;
@@ -44,21 +55,36 @@ type ExperienceState = {
  */
 export const useExperienceStore = create<ExperienceState>()((set) => ({
   autoRotate: true,
-  cameraRequest: { preset: "threeQuarter", nonce: 0 },
+  cameraRequest: { preset: "side", nonce: 0 },
   isInteracting: false,
   cartonOpen: false,
   viewerStatus: "loading",
   tabletFill: null,
   tabletFocus: false,
   cartonFill: null,
+  showTablet: false,
+  stage: { view: "bottle", settled: false },
 
   setAutoRotate: (autoRotate) => set({ autoRotate }),
   setTabletFill: (tabletFill) => set({ tabletFill }),
   setTabletFocus: (tabletFocus) => set({ tabletFocus }),
   setCartonFill: (cartonFill) => set({ cartonFill }),
+  setShowTablet: (showTablet) => set({ showTablet }),
+  setStage: (stage) => set({ stage }),
   requestCamera: (preset) =>
     set((s) => ({ cameraRequest: { preset, nonce: s.cameraRequest.nonce + 1 } })),
   setInteracting: (isInteracting) => set({ isInteracting }),
   setCartonOpen: (cartonOpen) => set({ cartonOpen }),
   setViewerStatus: (viewerStatus) => set({ viewerStatus }),
 }));
+
+/**
+ * What the stage should show now: the tablet when "Show tablet" is on and
+ * the product holds tablets, otherwise the active product.
+ */
+export function useTargetView(): ViewId {
+  const product = useConfiguratorStore((s) => s.activeProduct);
+  const tablets = useConfiguratorStore(hasTablets);
+  const showTablet = useExperienceStore((s) => s.showTablet);
+  return showTablet && tablets ? "tablet" : product;
+}

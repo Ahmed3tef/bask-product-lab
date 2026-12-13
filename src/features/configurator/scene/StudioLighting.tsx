@@ -1,9 +1,10 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
-import { PRODUCTS, productFrame } from "../config/catalog";
+import { VIEWS, viewFrame } from "../config/catalog";
 import { STUDIO } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
+import { useExperienceStore } from "../state/experienceStore";
 
 const L = STUDIO.lights;
 const E = STUDIO.environment;
@@ -39,18 +40,28 @@ function StudioEnvironment() {
 /**
  * Two baked contact-shadow layers, like a real tabletop shot: a tight, dark
  * occlusion line where the product touches the floor, and a wide, soft
- * penumbra from the large key. Re-baked only when the silhouette can change.
+ * penumbra from the large key. Re-baked only when the silhouette can change,
+ * and only once a stage transition has settled (no shadow of a half-size object).
  */
 function StudioShadows() {
-  const activeProduct = useConfiguratorStore((s) => s.activeProduct);
-  const frameScale = useConfiguratorStore((s) => productFrame(s).scale);
-  // Carton dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
-  const shadowKey = useConfiguratorStore((s) => {
+  const stage = useExperienceStore((s) => s.stage);
+  const frameScale = useConfiguratorStore((s) => viewFrame(s, stage.view).scale);
+  // Box dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
+  const shapeKey = useConfiguratorStore((s) => {
     const d = s.carton.dimensions;
+    const t = s.tablet;
     const bucket = (mm: number) => Math.round(mm / 5);
-    return `${s.activeProduct}:${s.bottle.variant}:${s.tablet.shape}:${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}`;
+    return [
+      s.bottle.material,
+      t.shape,
+      t.dimensions.length,
+      t.dimensions.thickness,
+      `${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}`,
+    ].join(":");
   });
-  const { shadow } = PRODUCTS[activeProduct];
+  if (!stage.settled) return null;
+  const shadowKey = `${stage.view}:${shapeKey}`;
+  const { shadow } = VIEWS[stage.view];
   const scale = shadow.scale * frameScale;
   const far = shadow.far * frameScale;
 

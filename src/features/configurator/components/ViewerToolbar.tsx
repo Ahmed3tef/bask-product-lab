@@ -1,12 +1,61 @@
 "use client";
 
+import { Box, FlipHorizontal2, RefreshCw, RotateCcw, Square, type LucideIcon } from "lucide-react";
+
 import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
-import { Button } from "@/shared/ui/Button";
+import { cx } from "@/shared/utils/cx";
 import { CAMERA_PRESET_LABELS, type CameraPresetId } from "../config/catalog";
 import { useExperienceStore } from "../state/experienceStore";
 
-const PRESETS = Object.keys(CAMERA_PRESET_LABELS) as CameraPresetId[];
+/** Each view gets an icon that says what it does: a flat face, a cube at three-quarters, a flip. */
+const PRESET_ICONS: Record<CameraPresetId, LucideIcon> = {
+  front: Square,
+  side: Box,
+  back: FlipHorizontal2,
+};
+const PRESETS: CameraPresetId[] = ["front", "side", "back"];
 
+function ToolButton({
+  icon: Icon,
+  children,
+  pressed,
+  disabled,
+  title,
+  onClick,
+}: {
+  icon: LucideIcon;
+  children: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  title?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      // One accessible name; the visible text is hidden on narrow screens, the icon stays.
+      aria-label={children}
+      aria-pressed={pressed}
+      disabled={disabled}
+      title={title ?? children}
+      onClick={onClick}
+      className={cx(
+        "flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+        "text-ink/75 hover:bg-accent-soft hover:text-accent",
+        "aria-pressed:text-accent",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "disabled:cursor-not-allowed disabled:opacity-40",
+      )}
+    >
+      <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+      <span aria-hidden className="hidden sm:inline">
+        {children}
+      </span>
+    </button>
+  );
+}
+
+/** View controls: auto-rotate, reset, and the three camera views. */
 export function ViewerToolbar() {
   const autoRotate = useExperienceStore((s) => s.autoRotate);
   const setAutoRotate = useExperienceStore((s) => s.setAutoRotate);
@@ -14,29 +63,25 @@ export function ViewerToolbar() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
-      <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-line bg-surface/90 p-1 shadow-sm backdrop-blur-sm">
-        <div role="group" aria-label="Camera view" className="flex gap-0.5">
-          {PRESETS.map((preset) => (
-            <Button key={preset} size="sm" onClick={() => requestCamera(preset)}>
-              {CAMERA_PRESET_LABELS[preset]}
-            </Button>
-          ))}
-        </div>
-        <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-        <Button
-          size="sm"
-          aria-pressed={autoRotate && !reducedMotion}
-          disabled={reducedMotion}
-          title={reducedMotion ? "Off because your system asks for reduced motion" : undefined}
-          onClick={() => setAutoRotate(!autoRotate)}
-        >
-          Auto-rotate
-        </Button>
-        <Button size="sm" onClick={() => requestCamera("threeQuarter")}>
-          Reset view
-        </Button>
-      </div>
+    <div role="toolbar" aria-label="View" className="glass-card flex items-center gap-0.5 rounded-full! p-1.5">
+      <ToolButton
+        icon={RefreshCw}
+        pressed={autoRotate && !reducedMotion}
+        disabled={reducedMotion}
+        title={reducedMotion ? "Off because your system asks for reduced motion" : undefined}
+        onClick={() => setAutoRotate(!autoRotate)}
+      >
+        Auto Rotate
+      </ToolButton>
+      <ToolButton icon={RotateCcw} onClick={() => requestCamera("side")}>
+        Reset
+      </ToolButton>
+      <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+      {PRESETS.map((preset) => (
+        <ToolButton key={preset} icon={PRESET_ICONS[preset]} onClick={() => requestCamera(preset)}>
+          {CAMERA_PRESET_LABELS[preset]}
+        </ToolButton>
+      ))}
     </div>
   );
 }

@@ -12,18 +12,19 @@ type SliderProps = {
   format: (value: number) => string;
   onChange: (value: number) => void;
   hint?: string;
+  disabled?: boolean;
 };
 
 /** Native range input with a visible label and value (keyboard and screen-reader friendly). */
-export function Slider({ label, value, min, max, step, format, onChange, hint }: SliderProps) {
+export function Slider({ label, value, min, max, step, format, onChange, hint, disabled }: SliderProps) {
   const id = useId();
   return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-xs font-medium">
-        <label htmlFor={id} className="text-muted">
+    <div className={disabled ? "opacity-50" : undefined}>
+      <div className="mb-1.5 flex justify-between text-sm">
+        <label htmlFor={id} className="font-medium text-ink">
           {label}
         </label>
-        <span className="text-ink tabular-nums">{format(value)}</span>
+        <span className="text-muted tabular-nums">{format(value)}</span>
       </div>
       <input
         id={id}
@@ -32,9 +33,10 @@ export function Slider({ label, value, min, max, step, format, onChange, hint }:
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         aria-valuetext={format(value)}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full accent-ink"
+        className="w-full accent-accent"
       />
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>

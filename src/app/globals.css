@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
 /*
- * BASK Product Lab tokens: warm studio neutrals, deep ink, one accent.
- * Light only for now; the product stage is designed for a light studio.
+ * BASK Product Lab tokens: cool lavender stage, white glass cards, deep ink,
+ * one violet accent.
  */
 @theme {
-  --color-canvas: #f4f3f0;
-  --color-surface: #fbfaf8;
-  --color-stage: #e4e3df;
-  --color-ink: #1f2a33;
-  --color-muted: #6b7177;
-  --color-line: #e2e0db;
-  --color-accent: #1e8e6e;
+  --color-canvas: #eceef6;
+  --color-surface: #ffffff;
+  --color-stage: #e8eaf2;
+  --color-ink: #1c1f33;
+  --color-muted: #6b7088;
+  --color-line: #e4e6ef;
+  --color-accent: #5b4fe0;
+  --color-accent-soft: #eeecfd;
+  --shadow-card: 0 10px 40px -12px rgb(40 42 90 / 0.18), 0 2px 6px rgb(40 42 90 / 0.04);
 }
 
 /* Inline: these point at next/font variables set on <html>. */
@@ -24,4 +26,13 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Floating glass card used across the lab. */
+@utility glass-card {
+  background-color: rgb(255 255 255 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px) saturate(1.2);
 }

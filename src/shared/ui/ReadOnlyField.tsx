@@ -7,13 +7,13 @@ export function ReadOnlyField({ label, value, note }: ReadOnlyFieldProps) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
         {label}
       </label>
       <output
         id={id}
         aria-describedby={`${id}-note`}
-        className="block w-full rounded-lg border border-dashed border-line bg-line/30 px-3 py-2 text-sm text-ink"
+        className="block w-full rounded-xl border border-dashed border-line bg-canvas/60 px-3.5 py-2.5 text-sm text-ink"
       >
         {value}
       </output>

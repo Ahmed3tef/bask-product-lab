@@ -6,9 +6,9 @@ import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
-import { PRODUCTS, productFrame, type CameraPresetId, type ProductDefinition } from "../config/catalog";
+import { VIEWS, viewFrame, type CameraPresetId, type ViewDefinition } from "../config/catalog";
 import { useConfiguratorStore } from "../state/configuratorStore";
-import { useExperienceStore } from "../state/experienceStore";
+import { useExperienceStore, useTargetView } from "../state/experienceStore";
 
 const DEG = Math.PI / 180;
 const UP = new Vector3(0, 1, 0);
@@ -21,7 +21,7 @@ const TWEEN_LAMBDA = 5;
 
 /** Preset camera goal, scaled to the product's current size (see productFrame). */
 function presetGoal(
-  def: ProductDefinition,
+  def: ViewDefinition,
   presetId: CameraPresetId,
   scale: number,
   targetY: number,
@@ -48,13 +48,15 @@ export function CameraController() {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
 
-  const activeProduct = useConfiguratorStore((s) => s.activeProduct);
-  const def = PRODUCTS[activeProduct];
-  // Resizable products (the carton) re-frame as their size changes.
-  // While the carton's front blister pack is lifted out, frame the taller silhouette.
-  const lifting = useExperienceStore((s) => s.tabletFocus) && activeProduct === "carton";
-  const frameScale = useConfiguratorStore((s) => productFrame(s).scale) * (lifting ? 1.3 : 1);
-  const targetY = useConfiguratorStore((s) => productFrame(s).targetY) * (lifting ? 1.45 : 1);
+  // Frame what the stage is heading to (product or tablet), so the camera
+  // moves during the transition rather than after it.
+  const view = useTargetView();
+  const def = VIEWS[view];
+  // Resizable views (the box, the tablet) re-frame as their size changes.
+  // While the box's front blister pack is lifted out, frame the taller silhouette.
+  const lifting = useExperienceStore((s) => s.tabletFocus) && view === "carton";
+  const frameScale = useConfiguratorStore((s) => viewFrame(s, view).scale) * (lifting ? 1.3 : 1);
+  const targetY = useConfiguratorStore((s) => viewFrame(s, view).targetY) * (lifting ? 1.45 : 1);
   const autoRotate = useExperienceStore((s) => s.autoRotate);
   const isInteracting = useExperienceStore((s) => s.isInteracting);
   const cameraRequest = useExperienceStore((s) => s.cameraRequest);

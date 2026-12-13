@@ -1,8 +1,11 @@
-import type { CartonCopy, TextAlign } from "../config/carton.schema";
-
-/** Carton copy plus the count lines, which are generated from the quantity (see quantityText). */
-export type CartonArtCopy = CartonCopy & { count: string; countDetail: string };
 import { CARTON_SPECS, CARTON_UNITS_PER_MM } from "../config/specs";
+import type { ProductText, TextAlign } from "../config/text.schema";
+
+/** The box's printed copy plus the count lines, which are generated from the quantity (see quantityText). */
+export type CartonArtCopy = Pick<ProductText, "brandName" | "brandSubline" | "productName" | "highlight" | "description"> & {
+  count: string;
+  countDetail: string;
+};
 import { brailleLines, type BrailleCell } from "./braille";
 
 /*

@@ -64,7 +64,13 @@ export function ProductStage({ className }: { className?: string }) {
           <span className="rounded-lg bg-surface px-4 py-2 shadow-sm">3D preview paused, restoring…</span>
         </StageMessage>
       )}
-      {webgl && <ViewerToolbar />}
+      {webgl && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-3 lg:bottom-7">
+          <div className="pointer-events-auto">
+            <ViewerToolbar />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

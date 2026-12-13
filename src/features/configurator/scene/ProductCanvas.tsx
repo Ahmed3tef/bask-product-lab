@@ -4,13 +4,10 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { NeutralToneMapping } from "three";
-import { Bottle } from "../bottle/Bottle";
-import { Carton } from "../carton/Carton";
 import { STUDIO } from "../config/specs";
-import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
-import { TabletShowcase } from "../tablets/TabletShowcase";
 import { CameraController } from "./CameraController";
+import { ProductTransition } from "./ProductTransition";
 import { StudioBackdrop } from "./StudioBackdrop";
 import { StudioLighting } from "./StudioLighting";
 
@@ -37,18 +34,6 @@ function ContextLossWatcher() {
     };
   }, [gl, setViewerStatus]);
   return null;
-}
-
-function ActiveProduct() {
-  const activeProduct = useConfiguratorStore((s) => s.activeProduct);
-  switch (activeProduct) {
-    case "bottle":
-      return <Bottle />;
-    case "carton":
-      return <Carton />;
-    case "tablet":
-      return <TabletShowcase />;
-  }
 }
 
 /**
@@ -84,7 +69,7 @@ export default function ProductCanvas() {
       <ContextLossWatcher />
       <StudioBackdrop />
       <StudioLighting />
-      <ActiveProduct />
+      <ProductTransition />
       <CameraController />
     </Canvas>
   );

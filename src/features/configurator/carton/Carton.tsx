@@ -1,11 +1,11 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { createNoiseTexture } from "@/shared/three/noiseTexture";
 import { useDisposable } from "@/shared/three/useDisposable";
 import { BlisterPacks } from "../blister/BlisterPacks";
-import type { CartonTypography } from "../config/carton.schema";
+import { useArtworkFonts } from "../scene/fonts";
 import { cartonCountText } from "../config/quantityText";
 import { CARTON_SPECS } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
@@ -31,19 +31,8 @@ import { FrontPanel } from "./panels/FrontPanel";
 import { LeftPanel } from "./panels/LeftPanel";
 import { RightPanel } from "./panels/RightPanel";
 
-function readFonts(): Record<CartonTypography, { family: string; bold: number }> {
-  const css = getComputedStyle(document.documentElement);
-  const sans = css.getPropertyValue("--font-geist-sans").trim();
-  const mono = css.getPropertyValue("--font-geist-mono").trim();
-  return {
-    sans: { family: `${sans || "system-ui"}, system-ui, sans-serif`, bold: 700 },
-    serif: { family: 'Georgia, "Times New Roman", serif', bold: 700 },
-    mono: { family: `${mono || "ui-monospace"}, ui-monospace, monospace`, bold: 600 },
-  };
-}
-
 /**
- * Procedural folding carton. Geometry is rebuilt only when dimensions or
+ * Procedural folding carton (the "Medicine box"). Geometry is rebuilt only when dimensions or
  * edge style change (and the old geometry is disposed); artwork repaints
  * in place when copy, colors, typography or alignment change; the finish
  * updates the materials in place.
@@ -54,8 +43,9 @@ function readFonts(): Record<CartonTypography, { family: string; bold: number }>
 export function Carton() {
   const invalidate = useThree((s) => s.invalidate);
   const config = useConfiguratorStore((s) => s.carton);
-  const { dimensions, edgeStyle, finish, copy } = config;
-  const [fonts] = useState(readFonts);
+  const tablet = useConfiguratorStore((s) => s.tablet);
+  const { dimensions, edgeStyle, finish, text } = config;
+  const fonts = useArtworkFonts();
 
   const dims = useMemo(() => cartonDims(dimensions, edgeStyle), [dimensions, edgeStyle]);
 
@@ -94,22 +84,23 @@ export function Carton() {
 
   const style = useMemo<ArtStyle>(
     () => ({
-      main: config.primaryColor,
-      secondary: config.accentColor,
+      main: text.primaryColor,
+      secondary: text.accentColor,
       ink: CARTON_SPECS.colors.ink,
       paper: CARTON_SPECS.colors.board,
-      family: fonts[config.typography].family,
-      boldWeight: fonts[config.typography].bold,
-      align: config.textAlign,
+      family: fonts[text.typography].family,
+      boldWeight: fonts[text.typography].bold,
+      align: text.textAlign,
     }),
-    [config.primaryColor, config.accentColor, config.typography, config.textAlign, fonts],
+    [text.primaryColor, text.accentColor, text.typography, text.textAlign, fonts],
   );
 
   // Count lines come from the quantity, so the print always matches the packs inside.
   const artCopy = useMemo(() => {
     const { count, detail } = cartonCountText(config.quantity, config.blister);
-    return { ...copy, count, countDetail: detail };
-  }, [copy, config.quantity, config.blister]);
+    const { brandName, brandSubline, productName, highlight, description } = text;
+    return { brandName, brandSubline, productName, highlight, description, count, countDetail: detail };
+  }, [text, config.quantity, config.blister]);
 
   const panel: SharedPanelProps = {
     dims,
@@ -128,7 +119,7 @@ export function Carton() {
       <RightPanel shared={panel} geometry={geometry.sides} />
       <LeftPanel shared={panel} geometry={geometry.sides} />
       <BottomPanel shared={panel} geometry={geometry.bottom} />
-      <BlisterPacks dims={dims} tablet={config.tablet} blister={config.blister} quantity={config.quantity} />
+      <BlisterPacks dims={dims} tablet={tablet} blister={config.blister} quantity={config.quantity} />
       <CartonFlaps
         shared={panel}
         topGeometry={geometry.top}

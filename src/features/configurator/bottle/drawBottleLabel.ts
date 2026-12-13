@@ -1,10 +1,10 @@
-import type { BottleLabelCopy } from "../config/bottle.schema";
+import type { ProductText } from "../config/text.schema";
 
 export type LabelStyle = {
   paper: string;
-  ink: string;
   rule: string;
-  fontFamily: string;
+  family: string;
+  boldWeight: number;
   /** Angular span of the label around the bottle, in degrees. */
   arcDegrees: number;
 };
@@ -20,23 +20,28 @@ const LAYOUT = {
   textAngle: -44.4,
   frameTop: 0.126,
   frameBottom: 0.849,
-  brand: { baseline: 0.257, cap: 0.0985, weight: 500, maxAngle: 76 },
-  subline: { baseline: 0.35, cap: 0.057, weight: 400, tracking: 0.2, maxAngle: 60 },
-  title1: { baseline: 0.663, cap: 0.049, weight: 500, maxAngle: 92 },
-  title2: { baseline: 0.75, cap: 0.049, weight: 500, maxAngle: 92 },
+  brand: { baseline: 0.257, cap: 0.0985, maxAngle: 76 },
+  subline: { baseline: 0.35, cap: 0.057, tracking: 0.2, maxAngle: 60 },
+  highlight: { baseline: 0.52, cap: 0.045, maxAngle: 92 },
+  title: { baselines: [0.663, 0.75], cap: 0.049, maxAngle: 92 },
   rule: 0.774,
-  footer: { baseline: 0.869, cap: 0.033, weight: 400, maxAngle: 92 },
+  footer: { baseline: 0.869, cap: 0.033, maxAngle: 92 },
 };
 
 /** Approximate cap height of a neutral grotesk, as a fraction of the em. */
 const CAP_RATIO = 0.7;
 
-/** Draws the label artwork. The canvas spans the full label arc. */
+/**
+ * Draws the label artwork from the shared product text: brand and subline,
+ * an optional highlight in the secondary color, the product name over up to
+ * two lines, and a footer of description | generated quantity.
+ */
 export function drawBottleLabel(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  copy: BottleLabelCopy,
+  text: ProductText,
+  quantity: string,
   style: LabelStyle,
 ) {
   const arc = style.arcDegrees;
@@ -60,35 +65,60 @@ export function drawBottleLabel(
   ctx.lineTo(right, height * LAYOUT.rule);
   ctx.stroke();
 
-  ctx.fillStyle = style.ink;
+  const center = text.textAlign === "center";
+  const x = center ? xAt(0) : xAt(LAYOUT.textAngle);
   ctx.textBaseline = "alphabetic";
-  ctx.textAlign = "left";
-  const x = xAt(LAYOUT.textAngle);
+  ctx.textAlign = center ? "center" : "left";
 
+  const font = (cap: number, weight: number, tracking = 0) => {
+    const size = (cap * height) / CAP_RATIO;
+    ctx.font = `${weight} ${size}px ${style.family}`;
+    ctx.letterSpacing = `${tracking * size}px`;
+    return size;
+  };
   const line = (
-    text: string,
-    spec: { baseline: number; cap: number; weight: number; maxAngle: number; tracking?: number },
+    value: string,
+    baseline: number,
+    spec: { cap: number; maxAngle: number; tracking?: number },
+    weight: number,
+    color: string,
   ) => {
-    if (!text) return;
-    let size = (spec.cap * height) / CAP_RATIO;
-    ctx.font = `${spec.weight} ${size}px ${style.fontFamily}`;
-    ctx.letterSpacing = `${(spec.tracking ?? 0) * size}px`;
+    if (!value) return;
+    let size = font(spec.cap, weight, spec.tracking);
     // Long custom copy shrinks to stay inside the frame instead of overflowing.
     const maxWidth = spec.maxAngle * pxPerDegree;
-    const measured = ctx.measureText(text).width;
+    const measured = ctx.measureText(value).width;
     if (measured > maxWidth) {
       size *= maxWidth / measured;
-      ctx.font = `${spec.weight} ${size}px ${style.fontFamily}`;
+      ctx.font = `${weight} ${size}px ${style.family}`;
       ctx.letterSpacing = `${(spec.tracking ?? 0) * size}px`;
     }
-    ctx.fillText(text, x, height * spec.baseline);
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, height * baseline);
   };
 
-  line(copy.brandName, LAYOUT.brand);
-  line(copy.brandSubline, LAYOUT.subline);
-  line(copy.titleLine1, LAYOUT.title1);
-  line(copy.titleLine2, LAYOUT.title2);
-  const footer = [copy.footerLeft, copy.footerRight].filter(Boolean).join("  |  ");
-  line(footer, LAYOUT.footer);
+  line(text.brandName, LAYOUT.brand.baseline, LAYOUT.brand, 500, text.primaryColor);
+  line(text.brandSubline, LAYOUT.subline.baseline, LAYOUT.subline, 400, text.primaryColor);
+  line(text.highlight, LAYOUT.highlight.baseline, LAYOUT.highlight, style.boldWeight, text.accentColor);
+
+  // Product name: up to two lines, broken between words.
+  font(LAYOUT.title.cap, 500);
+  const titleWidth = LAYOUT.title.maxAngle * pxPerDegree;
+  const lines = wrapTwo(ctx, text.productName, titleWidth);
+  const baselines = lines.length === 1 ? [LAYOUT.title.baselines[1]] : LAYOUT.title.baselines;
+  lines.forEach((value, i) => line(value, baselines[i], LAYOUT.title, 500, text.primaryColor));
+
+  const footer = [text.description, quantity].filter(Boolean).join("  |  ");
+  line(footer, LAYOUT.footer.baseline, LAYOUT.footer, 400, text.primaryColor);
   ctx.letterSpacing = "0px";
+}
+
+/** Splits into at most two lines that fit `maxWidth` (the second line may still be shrunk). */
+function wrapTwo(ctx: CanvasRenderingContext2D, value: string, maxWidth: number): string[] {
+  const words = value.split(/\s+/).filter(Boolean);
+  if (words.length <= 1 || ctx.measureText(value).width <= maxWidth) return value ? [value] : [];
+  let first = words[0];
+  let i = 1;
+  while (i < words.length && ctx.measureText(`${first} ${words[i]}`).width <= maxWidth) first += ` ${words[i++]}`;
+  return [first, words.slice(i).join(" ")];
 }

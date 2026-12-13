@@ -5,8 +5,9 @@ import type { BufferGeometry } from "three";
 import { createNoiseTexture } from "@/shared/three/noiseTexture";
 import { useCanvasTexture } from "@/shared/three/useCanvasTexture";
 import { useDisposable } from "@/shared/three/useDisposable";
-import type { BottleLabelCopy } from "../config/bottle.schema";
 import type { BottleShape } from "../config/specs";
+import type { ProductText } from "../config/text.schema";
+import { useArtworkFonts } from "../scene/fonts";
 import { createLabelMaterial } from "./bottleMaterials";
 import { labelSize } from "./bottleGeometry";
 import { drawBottleLabel } from "./drawBottleLabel";
@@ -15,38 +16,35 @@ import { drawBottleLabel } from "./drawBottleLabel";
 const CANVAS_WIDTH = 3072;
 const RULE_COLOR = "#8D9399";
 
-function readFontFamily(): string {
-  const geist = getComputedStyle(document.documentElement).getPropertyValue("--font-geist-sans").trim();
-  return geist ? `${geist}, system-ui, sans-serif` : "system-ui, sans-serif";
-}
-
 type BottleLabelProps = {
   shape: BottleShape;
   geometry: BufferGeometry;
-  copy: BottleLabelCopy;
-  inkColor: string;
+  text: ProductText;
+  /** Generated quantity line ("90 TABLETS" / "250 mL"). */
+  quantity: string;
   paperColor: string;
 };
 
 /**
- * Paper label: separate mesh with its own CanvasTexture. The texture is
- * repainted in place only when the copy, ink or paper color changes. The
- * paper color is painted into the artwork, so the material stays untouched.
+ * Paper label: separate mesh with its own CanvasTexture, drawn from the
+ * shared product text. Repainted in place only when text, styling, paper
+ * or quantity change.
  */
-export function BottleLabel({ shape, geometry, copy, inkColor, paperColor }: BottleLabelProps) {
+export function BottleLabel({ shape, geometry, text, quantity, paperColor }: BottleLabelProps) {
   const [{ width, height }] = useState(() => labelSize(shape));
-  const [fontFamily] = useState(readFontFamily);
+  const fonts = useArtworkFonts();
+  const font = fonts[text.typography];
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, w: number, h: number) =>
-      drawBottleLabel(ctx, w, h, copy, {
+      drawBottleLabel(ctx, w, h, text, quantity, {
         paper: paperColor,
-        ink: inkColor,
         rule: RULE_COLOR,
-        fontFamily,
+        family: font.family,
+        boldWeight: font.bold,
         arcDegrees: shape.label.arcDegrees,
       }),
-    [copy, inkColor, paperColor, fontFamily, shape],
+    [text, quantity, paperColor, font, shape],
   );
   const map = useCanvasTexture(CANVAS_WIDTH, Math.round((CANVAS_WIDTH * height) / width), draw);
 

@@ -38,6 +38,9 @@ export type BottleShape = {
 /** Bottle space: total height 1.0 ≈ 100 mm for these packer bottles. */
 export const BOTTLE_UNITS_PER_MM = 0.01;
 
+/** Nominal liquid volume printed on the label (the amber reference reads 250 mL). */
+export const LIQUID_VOLUME_ML = { glass: 250, plastic: 200 } as const;
+
 /**
  * Amber liquid bottle. Proportions were measured from the silhouette of
  * `images/Liquid Pharmaceutical Bottle.jpeg` (camera ≈ 7° elevation),
@@ -150,13 +153,13 @@ export const CARTON_SPECS = {
  * baked contact-shadow layers.
  */
 export const STUDIO = {
-  /** Shown before WebGL starts (matches the backdrop's horizon). */
-  background: "#E4E3DF",
+  /** Shown before WebGL starts (matches the backdrop's horizon and the page). */
+  background: "#E8EAF2",
   backdrop: {
-    /** Seamless sweep: overhead, horizon band, floor under the product. */
-    top: "#EDECE8",
-    horizon: "#E3E1DC",
-    floor: "#E0DED8",
+    /** Seamless sweep: overhead, horizon band, floor under the product (cool lavender-gray, matching the UI). */
+    top: "#F1F2F8",
+    horizon: "#E6E8F1",
+    floor: "#E2E4ED",
     /** Darkening at the frame corners, so the product stays the brightest area. */
     vignette: 0.07,
   },
@@ -170,9 +173,9 @@ export const STUDIO = {
   },
   environment: {
     /** The studio walls as seen in reflections: light warm gray, never black. */
-    walls: "#8F8D88",
+    walls: "#8D8F98",
     /** The floor below the horizon, so reflections read as grounded. */
-    floor: "#6E6B66",
+    floor: "#6A6C76",
     softbox: { key: 5.5, fill: 2, rim: 2.4, top: 2.6 },
   },
   /*
@@ -181,7 +184,7 @@ export const STUDIO = {
    * and to the right, away from the front-left key, like a softbox shadow.
    */
   shadows: {
-    color: "#2E2A25",
+    color: "#2A2C3D",
     /** Tight occlusion where the product meets the floor. */
     contact: { opacity: 0.6, blur: 2.5, farRatio: 0.25 },
     /** Wide, soft penumbra from the large key (offset as a fraction of the shadow area). */

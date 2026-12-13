@@ -1,20 +1,23 @@
 import { tabletsPerPack, type BlisterConfig } from "./blister.schema";
+import type { BottleConfig } from "./bottle.schema";
+import { LIQUID_VOLUME_ML } from "./specs";
 
 /*
- * Printed quantity lines are generated from the configured quantity, never
- * typed: the artwork can't disagree with what the 3D pack contains.
+ * Printed quantity lines are generated, never typed: the artwork can't
+ * disagree with what the 3D product contains.
  */
 
-/** Tablet bottle label, e.g. "90 TABLETS". */
-export function bottleQuantityText(quantity: number): string {
-  return `${quantity} ${quantity === 1 ? "TABLET" : "TABLETS"}`;
+/** Bottle label quantity: "90 TABLETS", or the bottle's liquid volume ("250 mL"). */
+export function bottleQuantityText(bottle: Pick<BottleConfig, "material" | "contents" | "quantity">): string {
+  if (bottle.contents === "liquid") return `${LIQUID_VOLUME_ML[bottle.material]} mL`;
+  return `${bottle.quantity} ${bottle.quantity === 1 ? "TABLET" : "TABLETS"}`;
 }
 
 export function cartonPackCount(quantity: number, blister: BlisterConfig): number {
   return Math.ceil(quantity / tabletsPerPack(blister));
 }
 
-/** Carton count lines, e.g. "30 Tablets" / "3 blister packs of 10 tablets". */
+/** Box count lines, e.g. "30 Tablets" / "3 blister packs of 10 tablets". */
 export function cartonCountText(quantity: number, blister: BlisterConfig): { count: string; detail: string } {
   const perPack = tabletsPerPack(blister);
   const packs = cartonPackCount(quantity, blister);
