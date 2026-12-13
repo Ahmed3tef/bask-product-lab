@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/*
+ * BASK Product Lab tokens: warm studio neutrals, deep ink, one accent.
+ * Light only for now; the product stage is designed for a light studio.
+ */
+@theme {
+  --color-canvas: #f4f3f0;
+  --color-surface: #fbfaf8;
+  --color-stage: #e4e3df;
+  --color-ink: #1f2a33;
+  --color-muted: #6b7177;
+  --color-line: #e2e0db;
+  --color-accent: #1e8e6e;
+}
+
+/* Inline: these point at next/font variables set on <html>. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}

@@ -1,0 +1,145 @@
+import type { BlisterFoil } from "./blister.schema";
+import type { BottleVariant, LabelTemplate } from "./bottle.schema";
+import type { CartonFinish, CartonSize } from "./carton.schema";
+import type { ProductId } from "./product.schema";
+import type { ScoreLine, TabletShape } from "./tablet.schema";
+
+export type CameraPresetId = "threeQuarter" | "front" | "side" | "back";
+
+/** A camera position on a sphere around `target`. Angles in degrees. */
+export type CameraPreset = {
+  azimuth: number;
+  elevation: number;
+  distance: number;
+};
+
+export type ProductDefinition = {
+  id: ProductId;
+  label: string;
+  description: string;
+  /** Orbit pivot, in the product's normalized space. */
+  target: [number, number, number];
+  presets: Record<CameraPresetId, CameraPreset>;
+  orbit: { minDistance: number; maxDistance: number; maxPolarAngle: number };
+  shadow: { scale: number; far: number };
+};
+
+const DEG = Math.PI / 180;
+
+export const CAMERA_PRESET_LABELS: Record<CameraPresetId, string> = {
+  threeQuarter: "3/4",
+  front: "Front",
+  side: "Side",
+  back: "Back",
+};
+
+/** Central product registry: everything product-specific the UI and scene need. */
+export const PRODUCTS: Record<ProductId, ProductDefinition> = {
+  bottle: {
+    id: "bottle",
+    label: "Bottle",
+    description: "Amber glass for liquids, white plastic for tablets.",
+    target: [0, 0.5, 0],
+    presets: {
+      threeQuarter: { azimuth: 20, elevation: 10, distance: 2.6 },
+      front: { azimuth: 0, elevation: 6, distance: 2.6 },
+      side: { azimuth: 90, elevation: 6, distance: 2.6 },
+      back: { azimuth: 180, elevation: 6, distance: 2.6 },
+    },
+    orbit: { minDistance: 1.4, maxDistance: 4.5, maxPolarAngle: 100 * DEG },
+    shadow: { scale: 1.6, far: 0.6 },
+  },
+  carton: {
+    id: "carton",
+    label: "Carton",
+    description: "Folding paperboard carton with printed artwork.",
+    target: [0, 0.5, 0],
+    presets: {
+      threeQuarter: { azimuth: 32, elevation: 16, distance: 2.9 },
+      front: { azimuth: 0, elevation: 8, distance: 2.9 },
+      side: { azimuth: 90, elevation: 8, distance: 2.9 },
+      back: { azimuth: 180, elevation: 8, distance: 2.9 },
+    },
+    orbit: { minDistance: 1.6, maxDistance: 5, maxPolarAngle: 100 * DEG },
+    shadow: { scale: 2.2, far: 1.2 },
+  },
+  tablet: {
+    id: "tablet",
+    label: "Tablet",
+    description: "Individual tablet shape, color and score line.",
+    target: [0, 0.15, 0],
+    presets: {
+      threeQuarter: { azimuth: 12, elevation: 38, distance: 3.6 },
+      front: { azimuth: 0, elevation: 20, distance: 3.6 },
+      side: { azimuth: 90, elevation: 20, distance: 3.6 },
+      back: { azimuth: 180, elevation: 20, distance: 3.6 },
+    },
+    orbit: { minDistance: 1.2, maxDistance: 5, maxPolarAngle: 85 * DEG },
+    shadow: { scale: 2.5, far: 0.5 },
+  },
+};
+
+export const PRODUCT_ORDER: ProductId[] = ["bottle", "carton", "tablet"];
+
+export const BOTTLE_VARIANT_LABELS: Record<BottleVariant, string> = {
+  liquid: "Liquid",
+  tablet: "Tablets",
+};
+
+export const LABEL_TEMPLATE_LABELS: Record<LabelTemplate, string> = {
+  minimal: "Minimal",
+  clinical: "Clinical",
+  premium: "Premium",
+};
+
+export const CARTON_SIZE_LABELS: Record<CartonSize, string> = {
+  compact: "Compact",
+  standard: "Standard",
+  large: "Large",
+};
+
+export const CARTON_FINISH_LABELS: Record<CartonFinish, string> = {
+  matte: "Matte",
+  satin: "Satin",
+};
+
+export const BLISTER_FOIL_LABELS: Record<BlisterFoil, string> = {
+  silver: "Silver",
+  white: "White",
+};
+
+export const TABLET_SHAPE_LABELS: Record<TabletShape, string> = {
+  round: "Round",
+  "rounded-square": "Rounded square",
+  oblong: "Oblong",
+};
+
+export const SCORE_LINE_LABELS: Record<ScoreLine, string> = {
+  none: "None",
+  single: "Single",
+  cross: "Cross",
+};
+
+export const TABLET_COLORS = [
+  { name: "Chalk white", value: "#F4F3F0" },
+  { name: "Ivory", value: "#EFE6D2" },
+  { name: "Pale yellow", value: "#F1E3A6" },
+  { name: "Blush", value: "#EFC9C4" },
+  { name: "Sky", value: "#BFD5E6" },
+  { name: "Sage", value: "#C7D8C4" },
+] as const;
+
+export const INK_COLORS = [
+  { name: "Slate", value: "#2B3640" },
+  { name: "Navy", value: "#1B365D" },
+  { name: "Teal", value: "#1E8E6E" },
+  { name: "Charcoal", value: "#1D2227" },
+] as const;
+
+export const CARTON_COLORS = [
+  { name: "Navy", value: "#1B365D" },
+  { name: "Teal", value: "#1E8E6E" },
+  { name: "Plum", value: "#5B3A5E" },
+  { name: "Terracotta", value: "#B5573B" },
+  { name: "Slate", value: "#2B3640" },
+] as const;
