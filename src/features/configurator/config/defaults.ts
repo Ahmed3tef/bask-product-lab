@@ -30,6 +30,15 @@ export const DEFAULT_BOTTLE: BottleConfig = {
       footerRight: "90 TABLETS",
     },
   },
+  // Matches the approved reference: frosted white bottle and cap, white round tablets.
+  tabletBottle: {
+    finish: "translucent",
+    bodyColor: "#EEF1F3",
+    capColor: "#F4F5F6",
+    labelColor: "#EFEEEA",
+    tablet: { shape: "round", color: "#F4F3F0", score: "none", imprint: "", size: 11 },
+    quantity: 90,
+  },
 };
 
 export const DEFAULT_TABLET: TabletConfig = {
@@ -37,6 +46,7 @@ export const DEFAULT_TABLET: TabletConfig = {
   color: "#F4F3F0",
   score: "single",
   imprint: "PV",
+  size: 11,
 };
 
 export const DEFAULT_CARTON: CartonConfig = {
@@ -54,7 +64,7 @@ export const DEFAULT_CARTON: CartonConfig = {
     countDetail: "3 blister packs of 10 tablets",
   },
   blister: { rows: 2, columns: 5, foil: "silver" },
-  tablet: { shape: "oblong", color: "#F4F3F0", score: "single", imprint: "" },
+  tablet: { shape: "oblong", color: "#F4F3F0", score: "single", imprint: "", size: 14 },
 };
 
 export const DEFAULT_CONFIG: LabConfig = {

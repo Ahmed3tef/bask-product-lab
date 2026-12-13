@@ -1,6 +1,12 @@
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Path, Vector2 } from "three";
 import { radiusAt, revolve, sampleProfile } from "@/shared/three/geometry";
-import { LIQUID_BOTTLE as S } from "../config/specs";
+import type { BottleShape } from "../config/specs";
+
+/*
+ * Every builder takes a BottleShape (see config/specs.ts), so the amber
+ * liquid bottle and the white tablet bottle share all of this code and
+ * differ only in measured data.
+ */
 
 /** Radial segments: enough for a smooth silhouette at full-stage size. */
 const GLASS_SEGMENTS = 96;
@@ -16,7 +22,7 @@ const v = (x: number, y: number) => new Vector2(x, y);
 /*   inner body (neck → base)                                          */
 /* ------------------------------------------------------------------ */
 
-function outerBodyProfile(): Vector2[] {
+function outerBodyProfile(S: BottleShape): Vector2[] {
   const { radius: R, heel, pushUp, straightTop } = S.body;
   const contact = R - heel.radius;
   const path = new Path();
@@ -28,10 +34,10 @@ function outerBodyProfile(): Vector2[] {
   path.lineTo(R, straightTop);
   // Shoulder: Catmull-Rom spline through the measured silhouette.
   path.splineThru(S.shoulder.slice(1).map(([r, h]) => v(r, h)));
-  return sampleProfile(path, 16);
+  return sampleProfile(path, 8);
 }
 
-function neckProfile(): Vector2[] {
+function neckProfile(S: BottleShape): Vector2[] {
   const { radius, top, lipRadius, innerRadius } = S.neck;
   const shoulderTop = S.shoulder[S.shoulder.length - 1];
   const lipCenterX = (radius + innerRadius) / 2;
@@ -42,32 +48,33 @@ function neckProfile(): Vector2[] {
   // Rounded lip over the top of the finish: the bottle's opening.
   path.absellipse(lipCenterX, top - lipRadius, lipHalfWidth, lipRadius, 0, Math.PI, false);
   // Inner bore of the neck, down to where the inner shoulder begins.
-  path.lineTo(innerRadius, innerShoulderPoints()[0].y);
+  path.lineTo(innerRadius, innerShoulderPoints(S)[0].y);
   return sampleProfile(path, 12);
 }
 
-/** Inner shoulder: the outer silhouette moved inward by the wall thickness. */
-function innerShoulderPoints(): Vector2[] {
+/**
+ * Inner shoulder, descending (top → bottom): starts where the neck bore
+ * ends, then follows the outer silhouette moved inward by the wall
+ * thickness. The top two outer points are skipped so the wall thickens
+ * slightly where the shoulder turns into the neck, as molded bottles do.
+ */
+function innerShoulderPoints(S: BottleShape): Vector2[] {
   const t = S.wall.side;
-  // Below the neck the wall follows the outer curve; near the neck it
-  // narrows into the bore. Descending order (top → bottom).
-  return [
-    v(S.neck.innerRadius, 0.792),
-    v(0.184, 0.778),
-    v(0.203, 0.767),
-    ...S.shoulder
-      .slice(0, 7)
-      .reverse()
-      .map(([r, h]) => v(r - t, h - 0.004)),
-  ];
+  const shoulderTop = S.shoulder[S.shoulder.length - 1];
+  const boreStart = v(S.neck.innerRadius, shoulderTop[1] - 0.014);
+  const offset = S.shoulder
+    .slice(0, -2)
+    .map(([r, h]) => v(r - t, h - 0.004))
+    .filter((p) => p.y < boreStart.y - 0.004 && p.x > boreStart.x + 0.004);
+  return [boreStart, ...offset.reverse()];
 }
 
-function innerBodyProfile(): Vector2[] {
+function innerBodyProfile(S: BottleShape): Vector2[] {
   const t = S.wall.side;
   const innerR = S.body.radius - t;
   const baseTop = S.wall.base;
   const heel = 0.05;
-  const shoulder = innerShoulderPoints();
+  const shoulder = innerShoulderPoints(S);
   const path = new Path();
   path.moveTo(shoulder[0].x, shoulder[0].y);
   path.splineThru(shoulder.slice(1));
@@ -75,17 +82,37 @@ function innerBodyProfile(): Vector2[] {
   // Inner heel and floor (the base glass is thicker than the side wall).
   path.absellipse(innerR - heel, baseTop + heel, heel, heel, 0, -Math.PI / 2, true);
   path.lineTo(0, baseTop);
-  return sampleProfile(path, 14);
+  return sampleProfile(path, 7);
 }
 
-/** Body glass: outer wall from the base to the shoulder top, plus the inner wall. */
-export function createBottleBodyGeometry(): BufferGeometry {
-  return revolve([outerBodyProfile(), innerBodyProfile()], GLASS_SEGMENTS);
+/** Body: outer wall from the base to the shoulder top, plus the inner wall. */
+export function createBottleBodyGeometry(S: BottleShape): BufferGeometry {
+  return revolve([outerBodyProfile(S), innerBodyProfile(S)], GLASS_SEGMENTS);
 }
 
-/** Neck glass: neck wall, rounded lip and the open bore. */
-export function createBottleNeckGeometry(): BufferGeometry {
-  return revolve([neckProfile()], GLASS_SEGMENTS);
+/** Neck: neck wall, rounded lip and the open bore. */
+export function createBottleNeckGeometry(S: BottleShape): BufferGeometry {
+  return revolve([neckProfile(S)], GLASS_SEGMENTS);
+}
+
+/**
+ * The inner cavity surface, pulled in slightly from the wall. Rendered with
+ * only its far side visible (normals face the axis), it stands in for the dim inside of a translucent bottle:
+ * three.js refracts only opaque objects through a transmissive wall, so
+ * without it the contents would sit in front of the bright studio backdrop.
+ */
+export function createInteriorGeometry(S: BottleShape): BufferGeometry {
+  const cavity = innerBodyProfile(S).map((p) => v(Math.max(0, p.x - 0.002), p.y + (p.x === 0 ? 0.002 : 0)));
+  // Descending profile: normals face the axis, so with FrontSide only the far wall renders.
+  return revolve([cavity], 64);
+}
+
+/** Inner cavity radius at height y (for fitting contents inside the bottle). */
+export function createCavityRadiusFn(S: BottleShape): (y: number) => number {
+  const cavity = innerBodyProfile(S).reverse(); // ascending
+  const floor = S.wall.base;
+  const top = cavity[cavity.length - 1].y;
+  return (y) => (y <= floor || y >= top ? 0 : radiusAt(cavity.filter((p) => p.x > 0), y));
 }
 
 /**
@@ -93,9 +120,11 @@ export function createBottleNeckGeometry(): BufferGeometry {
  * and closed by a meniscus (the surface rises slightly where it meets the
  * glass), so the fill line reads as a soft curved boundary.
  */
-export function createLiquidGeometry(): BufferGeometry {
-  const { fill, gap, meniscus } = S.liquid;
-  const cavity = innerBodyProfile().reverse(); // ascending: floor → shoulder
+export function createLiquidGeometry(
+  S: BottleShape,
+  { fill, gap, meniscus }: { fill: number; gap: number; meniscus: number },
+): BufferGeometry {
+  const cavity = innerBodyProfile(S).reverse(); // ascending: floor → shoulder
   const wallRadius = radiusAt(cavity, fill) - gap;
 
   const points: Vector2[] = [];
@@ -120,7 +149,7 @@ export function createLiquidGeometry(): BufferGeometry {
  * ribs) the rounded top edge and the top face with an injection-gate dimple.
  * The two runs leave a gap exactly where CapRidges sits.
  */
-export function createCapBodyGeometry(): BufferGeometry {
+export function createCapBodyGeometry(S: BottleShape): BufferGeometry {
   const { radius, top, topEdgeRadius, ribs, skirt, groove, innerRadius } = S.cap;
   const valley = radius - ribs.depth;
 
@@ -155,7 +184,7 @@ export function createCapBodyGeometry(): BufferGeometry {
  * cap shell seamlessly. Built directly (not by displacing a CylinderGeometry)
  * so the ring has no duplicated seam vertices and normals are analytic.
  */
-export function createCapRidgesGeometry(samplesPerRib = 8, rows = 10): BufferGeometry {
+export function createCapRidgesGeometry(S: BottleShape, samplesPerRib = 8, rows = 10): BufferGeometry {
   const { radius, ribs } = S.cap;
   const valley = radius - ribs.depth;
   const columns = ribs.count * samplesPerRib;
@@ -226,7 +255,7 @@ export function createCapRidgesGeometry(samplesPerRib = 8, rows = 10): BufferGeo
  * UVs run u = 0 → 1 from the left edge to the right edge, v = 0 → 1 from
  * bottom to top, so the label canvas maps without any flipping.
  */
-export function createLabelGeometry(): BufferGeometry {
+export function createLabelGeometry(S: BottleShape): BufferGeometry {
   const { bottom, top, arcDegrees, offset } = S.label;
   const r = S.body.radius + offset;
   const arc = (arcDegrees * Math.PI) / 180;
@@ -237,7 +266,7 @@ export function createLabelGeometry(): BufferGeometry {
 }
 
 /** Physical label size, used to give the label canvas the right aspect ratio. */
-export function labelSize() {
+export function labelSize(S: BottleShape) {
   const { bottom, top, arcDegrees, offset } = S.label;
   const width = ((arcDegrees * Math.PI) / 180) * (S.body.radius + offset);
   return { width, height: top - bottom };

@@ -4,10 +4,15 @@ import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/Button";
 import { Segmented } from "@/shared/ui/Segmented";
 import { SwatchPicker } from "@/shared/ui/SwatchPicker";
+import { Slider } from "@/shared/ui/Slider";
 import { TextField } from "@/shared/ui/TextField";
-import type { BottleLabelCopy } from "../config/bottle.schema";
+import { TABLET_QUANTITY, type BottleLabelCopy } from "../config/bottle.schema";
 import {
+  BOTTLE_BODY_COLORS,
   BOTTLE_VARIANT_LABELS,
+  CAP_COLORS,
+  LABEL_PAPER_COLORS,
+  PLASTIC_FINISH_LABELS,
   CARTON_COLORS,
   CARTON_FINISH_LABELS,
   CARTON_SIZE_LABELS,
@@ -18,8 +23,9 @@ import {
   TABLET_COLORS,
   TABLET_SHAPE_LABELS,
 } from "../config/catalog";
-import type { TabletConfig } from "../config/tablet.schema";
+import { TABLET_SIZE_MM, type TabletConfig } from "../config/tablet.schema";
 import { useConfiguratorStore } from "../state/configuratorStore";
+import { useExperienceStore } from "../state/experienceStore";
 import { ProductSummary } from "./ProductSummary";
 
 function options<T extends string>(labels: Record<T, string>) {
@@ -61,9 +67,10 @@ function BottleControls() {
         <p className="text-xs text-muted">
           {bottle.variant === "liquid"
             ? "Amber glass bottle with black screw cap."
-            : "Frosted white plastic bottle with white screw cap."}
+            : "Frosted plastic bottle with ribbed screw cap."}
         </p>
       </Section>
+      {bottle.variant === "tablet" && <TabletBottleControls />}
       <Section title="Label">
         <Segmented
           legend="Template"
@@ -93,12 +100,70 @@ function BottleControls() {
   );
 }
 
+function TabletBottleControls() {
+  const config = useConfiguratorStore((s) => s.bottle.tabletBottle);
+  const updateTabletBottle = useConfiguratorStore((s) => s.updateTabletBottle);
+  const updateTabletBottleTablet = useConfiguratorStore((s) => s.updateTabletBottleTablet);
+  const fill = useExperienceStore((s) => s.tabletFill);
+  const full = fill !== null && fill.shown < fill.requested;
+  const opaque = config.finish === "opaque";
+  return (
+    <>
+      <Section title="Bottle">
+        <Segmented
+          legend="Plastic"
+          value={config.finish}
+          options={options(PLASTIC_FINISH_LABELS)}
+          onChange={(finish) => updateTabletBottle({ finish })}
+        />
+        <p className="-mt-2 text-xs text-muted">
+          {opaque ? "Solid plastic: the tablets inside are hidden." : "Frosted plastic: the tablets inside show through."}
+        </p>
+        <SwatchPicker
+          legend="Body"
+          value={config.bodyColor}
+          swatches={BOTTLE_BODY_COLORS}
+          onChange={(bodyColor) => updateTabletBottle({ bodyColor })}
+        />
+        <SwatchPicker
+          legend="Cap"
+          value={config.capColor}
+          swatches={CAP_COLORS}
+          onChange={(capColor) => updateTabletBottle({ capColor })}
+        />
+        <SwatchPicker
+          legend="Label paper"
+          value={config.labelColor}
+          swatches={LABEL_PAPER_COLORS}
+          onChange={(labelColor) => updateTabletBottle({ labelColor })}
+        />
+      </Section>
+      <Section title="Tablets inside">
+        {opaque && <p className="-mt-2 text-xs text-muted">Hidden by the opaque bottle, but kept in the configuration.</p>}
+        <TabletControls tablet={config.tablet} onChange={updateTabletBottleTablet} showScore={false} />
+        <Slider
+          label="Quantity"
+          value={config.quantity}
+          min={TABLET_QUANTITY.min}
+          max={TABLET_QUANTITY.max}
+          step={TABLET_QUANTITY.step}
+          format={(n) => `${n} tablets`}
+          onChange={(quantity) => updateTabletBottle({ quantity })}
+          hint={!opaque && full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined}
+        />
+      </Section>
+    </>
+  );
+}
+
 function TabletControls({
   tablet,
   onChange,
+  showScore = true,
 }: {
   tablet: TabletConfig;
   onChange: (patch: Partial<TabletConfig>) => void;
+  showScore?: boolean;
 }) {
   return (
     <>
@@ -108,17 +173,28 @@ function TabletControls({
         options={options(TABLET_SHAPE_LABELS)}
         onChange={(shape) => onChange({ shape })}
       />
-      <Segmented
-        legend="Score line"
-        value={tablet.score}
-        options={options(SCORE_LINE_LABELS)}
-        onChange={(score) => onChange({ score })}
-      />
+      {showScore && (
+        <Segmented
+          legend="Score line"
+          value={tablet.score}
+          options={options(SCORE_LINE_LABELS)}
+          onChange={(score) => onChange({ score })}
+        />
+      )}
       <SwatchPicker
         legend="Color"
         value={tablet.color}
         swatches={TABLET_COLORS}
         onChange={(color) => onChange({ color })}
+      />
+      <Slider
+        label="Size"
+        value={tablet.size}
+        min={TABLET_SIZE_MM.min}
+        max={TABLET_SIZE_MM.max}
+        step={0.5}
+        format={(mm) => `${mm} mm`}
+        onChange={(size) => onChange({ size })}
       />
     </>
   );

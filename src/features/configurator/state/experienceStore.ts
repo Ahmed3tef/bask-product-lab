@@ -13,8 +13,15 @@ type ExperienceState = {
   /** Animation target for the carton flaps (driven in M4). */
   cartonOpen: boolean;
   viewerStatus: ViewerStatus;
+  /**
+   * How many tablets the 3D bottle actually shows vs. how many were asked
+   * for (large tablets can fill the bottle before the quantity is reached).
+   * Reported by the scene; null when no tablet bottle is shown.
+   */
+  tabletFill: { shown: number; requested: number } | null;
 
   setAutoRotate: (on: boolean) => void;
+  setTabletFill: (fill: { shown: number; requested: number } | null) => void;
   requestCamera: (preset: CameraPresetId) => void;
   setInteracting: (on: boolean) => void;
   setCartonOpen: (open: boolean) => void;
@@ -31,8 +38,10 @@ export const useExperienceStore = create<ExperienceState>()((set) => ({
   isInteracting: false,
   cartonOpen: false,
   viewerStatus: "loading",
+  tabletFill: null,
 
   setAutoRotate: (autoRotate) => set({ autoRotate }),
+  setTabletFill: (tabletFill) => set({ tabletFill }),
   requestCamera: (preset) =>
     set((s) => ({ cameraRequest: { preset, nonce: s.cameraRequest.nonce + 1 } })),
   setInteracting: (isInteracting) => set({ isInteracting }),

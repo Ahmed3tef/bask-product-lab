@@ -1,5 +1,5 @@
 import type { BlisterFoil } from "./blister.schema";
-import type { BottleVariant, LabelTemplate } from "./bottle.schema";
+import type { BottleVariant, LabelTemplate, PlasticFinish } from "./bottle.schema";
 import type { CartonFinish, CartonSize } from "./carton.schema";
 import type { ProductId } from "./product.schema";
 import type { ScoreLine, TabletShape } from "./tablet.schema";
@@ -135,6 +135,35 @@ export const INK_COLORS = [
   { name: "Navy", value: "#1B365D" },
   { name: "Teal", value: "#1E8E6E" },
   { name: "Charcoal", value: "#1D2227" },
+] as const;
+
+export const PLASTIC_FINISH_LABELS: Record<PlasticFinish, string> = {
+  translucent: "Translucent",
+  opaque: "Opaque",
+};
+
+export const BOTTLE_BODY_COLORS = [
+  { name: "Frosted white", value: "#EEF1F3" },
+  { name: "Opal white", value: "#F7F6F3" },
+  { name: "Pale blue", value: "#CFE0EC" },
+  { name: "Sage", value: "#D3E2CF" },
+  { name: "Blush", value: "#EFD9D5" },
+] as const;
+
+export const CAP_COLORS = [
+  { name: "White", value: "#F4F5F6" },
+  { name: "Slate", value: "#3A4550" },
+  { name: "Navy", value: "#1B365D" },
+  { name: "Teal", value: "#1E8E6E" },
+  { name: "Black", value: "#1C1D20" },
+] as const;
+
+export const LABEL_PAPER_COLORS = [
+  { name: "Paper white", value: "#EFEEEA" },
+  { name: "Bright white", value: "#F8F8F6" },
+  { name: "Ivory", value: "#F0E9DA" },
+  { name: "Mist", value: "#E1E5E8" },
+  { name: "Mint", value: "#DDEBE2" },
 ] as const;
 
 export const CARTON_COLORS = [

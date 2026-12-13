@@ -1,11 +1,12 @@
 import type { BottleLabelCopy } from "../config/bottle.schema";
-import { LIQUID_BOTTLE } from "../config/specs";
 
 export type LabelStyle = {
   paper: string;
   ink: string;
   rule: string;
   fontFamily: string;
+  /** Angular span of the label around the bottle, in degrees. */
+  arcDegrees: number;
 };
 
 /**
@@ -38,7 +39,7 @@ export function drawBottleLabel(
   copy: BottleLabelCopy,
   style: LabelStyle,
 ) {
-  const arc = LIQUID_BOTTLE.label.arcDegrees;
+  const arc = style.arcDegrees;
   const xAt = (degrees: number) => ((degrees + arc / 2) / arc) * width;
   const pxPerDegree = width / arc;
 

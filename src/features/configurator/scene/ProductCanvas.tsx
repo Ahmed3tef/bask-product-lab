@@ -66,10 +66,14 @@ export default function ProductCanvas() {
       dpr={dpr}
       camera={{ fov: 35, near: 0.05, far: 50, position: [0.9, 0.9, 2.5] }}
       gl={{ antialias: true }}
-      onCreated={({ gl }) => {
+      onCreated={(state) => {
         // Khronos PBR Neutral: keeps white packaging white and brand colors true,
         // where the default ACES curve grays whites and shifts hues.
-        gl.toneMapping = NeutralToneMapping;
+        state.gl.toneMapping = NeutralToneMapping;
+        // Dev-only handle for inspecting the scene and renderer.info from the console.
+        if (process.env.NODE_ENV === "development") {
+          (window as unknown as { __productLab?: unknown }).__productLab = state;
+        }
         setViewerStatus("ready");
       }}
     >

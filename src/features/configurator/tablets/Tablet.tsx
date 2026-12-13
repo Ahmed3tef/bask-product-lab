@@ -1,40 +1,42 @@
 "use client";
 
-import type { TabletConfig } from "../config/tablet.schema";
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
+import { createNoiseTexture } from "@/shared/three/noiseTexture";
+import { useDisposable } from "@/shared/three/useDisposable";
 import { TABLET_SPECS } from "../config/specs";
+import type { TabletConfig } from "../config/tablet.schema";
+import { setMaterialColor } from "../bottle/bottleMaterials";
+import { getTabletGeometry } from "./TabletGeometry";
+import { createTabletMaterial } from "./TabletMaterials";
 
 /**
- * One tablet resting on y = 0, driven only by its config so the tablet
- * configurator, bottle contents and carton samples can all reuse it.
- *
- * M0 placeholder primitives. M1 replaces them with TabletGeometry (domed
- * faces, real score grooves) and TabletMaterials.
+ * One full-detail tablet resting on y = 0, using the same cached geometry
+ * generator as the bottle contents. Size is shown relative to the default
+ * 11 mm tablet, so a 16 mm tablet really does look bigger than a 6 mm one.
  */
 export function Tablet({ config }: { config: TabletConfig }) {
-  const spec = TABLET_SPECS[config.shape];
-  const material = <meshStandardMaterial color={config.color} roughness={TABLET_SPECS.roughness} />;
+  const invalidate = useThree((s) => s.invalidate);
+  const geometry = getTabletGeometry(config.shape, config.score, "high");
 
-  if (config.shape === "round") {
-    return (
-      <mesh position={[0, spec.height / 2, 0]}>
-        <cylinderGeometry args={[spec.width / 2, spec.width / 2, spec.height, 64]} />
-        {material}
-      </mesh>
-    );
-  }
-  if (config.shape === "oblong") {
-    const radius = spec.depth / 2;
-    return (
-      <mesh position={[0, spec.height / 2, 0]} rotation={[0, 0, Math.PI / 2]} scale={[spec.height / spec.depth, 1, 1]}>
-        <capsuleGeometry args={[radius, spec.width - spec.depth, 8, 32]} />
-        {material}
-      </mesh>
-    );
-  }
+  const { material } = useDisposable(() => {
+    const grain = createNoiseTexture(256, 5);
+    grain.repeat.set(2, 2);
+    return { grain, material: createTabletMaterial(config.color, grain) };
+  });
+
+  useEffect(() => {
+    setMaterialColor(material, config.color);
+    invalidate();
+  }, [material, config.color, invalidate]);
+
   return (
-    <mesh position={[0, spec.height / 2, 0]}>
-      <boxGeometry args={[spec.width, spec.height, spec.depth]} />
-      {material}
-    </mesh>
+    <mesh
+      name="Tablet"
+      geometry={geometry}
+      material={material}
+      scale={config.size / TABLET_SPECS.defaultSizeMm}
+      dispose={null}
+    />
   );
 }

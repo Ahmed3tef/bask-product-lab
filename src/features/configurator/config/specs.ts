@@ -7,6 +7,37 @@
  * resting on y = 0.
  */
 
+type Profile = ReadonlyArray<readonly [radius: number, height: number]>;
+
+/** Everything the shared bottle geometry builders need. */
+export type BottleShape = {
+  body: {
+    radius: number;
+    /** Rounded heel: elliptical, from the base contact ring up to the straight wall. */
+    heel: { radius: number; height: number };
+    /** Center of the base sits slightly higher than the contact ring (push-up). */
+    pushUp: number;
+    straightTop: number;
+  };
+  /** Measured outer shoulder silhouette (radius, height), bottom to top. */
+  shoulder: Profile;
+  neck: { radius: number; top: number; lipRadius: number; innerRadius: number };
+  wall: { side: number; base: number };
+  cap: {
+    radius: number;
+    top: number;
+    topEdgeRadius: number;
+    ribs: { count: number; depth: number; bottom: number; top: number };
+    skirt: { radius: number; bottom: number; top: number };
+    groove: { radius: number; height: number };
+    innerRadius: number;
+  };
+  label: { bottom: number; top: number; arcDegrees: number; offset: number };
+};
+
+/** Bottle space: total height 1.0 ≈ 100 mm for these packer bottles. */
+export const BOTTLE_UNITS_PER_MM = 0.01;
+
 /**
  * Amber liquid bottle. Proportions were measured from the silhouette of
  * `images/Liquid Pharmaceutical Bottle.jpeg` (camera ≈ 7° elevation),
@@ -15,15 +46,7 @@
  * against the photo; the measured value is 0.2685).
  */
 export const LIQUID_BOTTLE = {
-  body: {
-    radius: 0.2685,
-    /** Rounded heel: elliptical, from the base contact ring up to the straight wall. */
-    heel: { radius: 0.06, height: 0.065 },
-    /** Center of the base sits slightly higher than the contact ring (push-up). */
-    pushUp: 0.005,
-    straightTop: 0.68,
-  },
-  /** Measured outer shoulder silhouette (radius, height), bottom to top. */
+  body: { radius: 0.2685, heel: { radius: 0.06, height: 0.065 }, pushUp: 0.005, straightTop: 0.68 },
   shoulder: [
     [0.2685, 0.68],
     [0.2675, 0.7],
@@ -51,21 +74,43 @@ export const LIQUID_BOTTLE = {
   label: { bottom: 0.086, top: 0.666, arcDegrees: 330, offset: 0.0015 },
   liquid: { fill: 0.73, gap: 0.0025, meniscus: 0.005 },
   colors: { cap: "#1C1D20", label: "#EFEEEA", ink: "#2B3640", rule: "#8D9399" },
-} as const;
+} as const satisfies BottleShape & Record<string, unknown>;
 
-export const BOTTLE_SPECS = {
-  tablet: {
-    totalHeight: 1,
-    bodyHeight: 0.78,
-    bodyRadius: 0.28,
-    neckRadius: 0.2,
-    capRadius: 0.295,
-    capHeight: 0.22,
-    label: { yMin: 0.16, yMax: 0.6 },
-    colors: { glass: "#EEF1F3", cap: "#F4F5F6", label: "#EFEFED" },
-    roughness: { glass: 0.5, cap: 0.43, label: 0.84 },
+/**
+ * White plastic tablet bottle, measured from
+ * `images/Pharmaceutical Tablet Bottle.jpeg` the same way. The same packer
+ * family as the liquid bottle: slightly wider body, softer, longer shoulder,
+ * thinner molded walls, and a deeper-ribbed cap.
+ */
+export const TABLET_BOTTLE = {
+  body: { radius: 0.2705, heel: { radius: 0.055, height: 0.06 }, pushUp: 0.004, straightTop: 0.68 },
+  shoulder: [
+    [0.2705, 0.68],
+    [0.269, 0.693],
+    [0.2672, 0.705],
+    [0.2636, 0.717],
+    [0.2587, 0.729],
+    [0.2515, 0.741],
+    [0.2437, 0.753],
+    [0.2292, 0.765],
+    [0.2105, 0.777],
+    [0.198, 0.788],
+    [0.19, 0.8],
+  ],
+  neck: { radius: 0.19, top: 0.965, lipRadius: 0.008, innerRadius: 0.176 },
+  wall: { side: 0.008, base: 0.02 },
+  cap: {
+    radius: 0.2147,
+    top: 1,
+    topEdgeRadius: 0.011,
+    ribs: { count: 96, depth: 0.004, bottom: 0.848, top: 0.982 },
+    skirt: { radius: 0.2087, bottom: 0.818, top: 0.84 },
+    groove: { radius: 0.2055, height: 0.004 },
+    innerRadius: 0.196,
   },
-} as const;
+  label: { bottom: 0.082, top: 0.668, arcDegrees: 330, offset: 0.0015 },
+  colors: { ink: "#2B3640", rule: "#8D9399" },
+} as const satisfies BottleShape & Record<string, unknown>;
 
 /** Carton height is the reference dimension (1.0 for the standard size). */
 export const CARTON_SPECS = {
@@ -79,13 +124,18 @@ export const CARTON_SPECS = {
   roughness: { matte: 0.84, satin: 0.72 },
 } as const;
 
-/** Per-tablet normalized space: max lateral span = 1.0. */
+/**
+ * Tablet space: max lateral span = 1.0. Tablets are biconvex: a straight
+ * side band, a rounded bevel, and a shallow dome, mirrored top and bottom.
+ * Heights follow the spec (round 0.36, rounded-square 0.42, oblong 0.25).
+ */
 export const TABLET_SPECS = {
-  round: { width: 1, depth: 1, height: 0.36 },
-  "rounded-square": { width: 1, depth: 1, height: 0.42 },
-  oblong: { width: 1, depth: 0.5, height: 0.25 },
+  round: { length: 1, width: 1, sideHalf: 0.1, bevelWidth: 0.05, bevelHeight: 0.045, crown: 0.035, groove: { depth: 0.03, halfWidth: 0.025 } },
+  "rounded-square": { length: 1, width: 1, cornerRadius: 0.15, sideHalf: 0.11, bevelWidth: 0.05, bevelHeight: 0.05, crown: 0.05, groove: { depth: 0.035, halfWidth: 0.025 } },
+  oblong: { length: 1, width: 0.5, sideHalf: 0.07, bevelWidth: 0.035, bevelHeight: 0.03, crown: 0.025, groove: { depth: 0.022, halfWidth: 0.02 } },
   roughness: 0.85,
-  showcaseSpacing: 1.45,
+  /** Size in the schema is the tablet's longest dimension in millimetres. */
+  defaultSizeMm: 11,
 } as const;
 
 export const STUDIO = {

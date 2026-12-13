@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { BlisterConfig } from "../config/blister.schema";
-import type { BottleConfig, BottleLabelCopy, BottleVariant } from "../config/bottle.schema";
+import type {
+  BottleConfig,
+  BottleLabelCopy,
+  BottleVariant,
+  TabletBottleConfig,
+} from "../config/bottle.schema";
 import type { CartonConfig, CartonCopy } from "../config/carton.schema";
 import { DEFAULT_CONFIG } from "../config/defaults";
 import type { LabConfig, ProductId } from "../config/product.schema";
@@ -10,8 +15,10 @@ import type { TabletConfig } from "../config/tablet.schema";
 
 type ConfiguratorActions = {
   setActiveProduct: (id: ProductId) => void;
-  updateBottle: (patch: Partial<Omit<BottleConfig, "labels">>) => void;
+  updateBottle: (patch: Partial<Omit<BottleConfig, "labels" | "tabletBottle">>) => void;
   updateBottleLabel: (variant: BottleVariant, patch: Partial<BottleLabelCopy>) => void;
+  updateTabletBottle: (patch: Partial<Omit<TabletBottleConfig, "tablet">>) => void;
+  updateTabletBottleTablet: (patch: Partial<TabletConfig>) => void;
   updateCarton: (patch: Partial<Omit<CartonConfig, "copy" | "blister" | "tablet">>) => void;
   updateCartonCopy: (patch: Partial<CartonCopy>) => void;
   updateCartonBlister: (patch: Partial<BlisterConfig>) => void;
@@ -47,6 +54,17 @@ export const useConfiguratorStore = create<ConfiguratorState>()(
           bottle: {
             ...s.bottle,
             labels: { ...s.bottle.labels, [variant]: { ...s.bottle.labels[variant], ...patch } },
+          },
+        })),
+
+      updateTabletBottle: (patch) =>
+        set((s) => ({ bottle: { ...s.bottle, tabletBottle: { ...s.bottle.tabletBottle, ...patch } } })),
+
+      updateTabletBottleTablet: (patch) =>
+        set((s) => ({
+          bottle: {
+            ...s.bottle,
+            tabletBottle: { ...s.bottle.tabletBottle, tablet: { ...s.bottle.tabletBottle.tablet, ...patch } },
           },
         })),
 

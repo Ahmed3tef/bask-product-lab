@@ -6,6 +6,7 @@ import {
   CARTON_FINISH_LABELS,
   CARTON_SIZE_LABELS,
   LABEL_TEMPLATE_LABELS,
+  PLASTIC_FINISH_LABELS,
   PRODUCTS,
   SCORE_LINE_LABELS,
   TABLET_SHAPE_LABELS,
@@ -20,6 +21,7 @@ function tabletRows(tablet: TabletConfig): Array<[string, string]> {
     ["Tablet shape", TABLET_SHAPE_LABELS[tablet.shape]],
     ["Score line", SCORE_LINE_LABELS[tablet.score]],
     ["Tablet color", tablet.color.toUpperCase()],
+    ["Tablet size", `${tablet.size} mm`],
   ];
 }
 
@@ -28,13 +30,24 @@ function summaryRows(config: LabConfig): Array<[string, string]> {
     case "bottle": {
       const { bottle } = config;
       const label = bottle.labels[bottle.variant];
-      return [
+      const rows: Array<[string, string]> = [
         ["Type", BOTTLE_VARIANT_LABELS[bottle.variant]],
         ["Label template", LABEL_TEMPLATE_LABELS[bottle.template]],
         ["Brand", `${label.brandName} ${label.brandSubline}`.trim()],
         ["Title", `${label.titleLine1} ${label.titleLine2}`.trim()],
         ["Footer", `${label.footerLeft} | ${label.footerRight}`],
       ];
+      if (bottle.variant === "tablet") {
+        const { tabletBottle: tb } = bottle;
+        rows.push(
+          ["Plastic", PLASTIC_FINISH_LABELS[tb.finish]],
+          ["Body color", tb.bodyColor.toUpperCase()],
+          ["Cap color", tb.capColor.toUpperCase()],
+          ["Label paper", tb.labelColor.toUpperCase()],
+          ["Contents", `${tb.quantity} × ${TABLET_SHAPE_LABELS[tb.tablet.shape]} ${tb.tablet.size} mm`],
+        );
+      }
+      return rows;
     }
     case "carton": {
       const { carton } = config;
