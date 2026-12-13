@@ -1,7 +1,7 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
-import { PRODUCTS } from "../config/catalog";
+import { PRODUCTS, productFrame } from "../config/catalog";
 import { useConfiguratorStore } from "../state/configuratorStore";
 
 /**
@@ -11,10 +11,14 @@ import { useConfiguratorStore } from "../state/configuratorStore";
  */
 export function StudioLighting() {
   const activeProduct = useConfiguratorStore((s) => s.activeProduct);
-  // Re-bake the contact shadow only when the silhouette can change.
-  const shadowKey = useConfiguratorStore(
-    (s) => `${s.activeProduct}:${s.bottle.variant}:${s.carton.size}:${s.tablet.shape}`,
-  );
+  const frameScale = useConfiguratorStore((s) => productFrame(s).scale);
+  // Re-bake the contact shadow only when the silhouette can change. Carton
+  // dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
+  const shadowKey = useConfiguratorStore((s) => {
+    const d = s.carton.dimensions;
+    const bucket = (mm: number) => Math.round(mm / 5);
+    return `${s.activeProduct}:${s.bottle.variant}:${s.tablet.shape}:${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}`;
+  });
   const { shadow } = PRODUCTS[activeProduct];
 
   return (
@@ -40,8 +44,8 @@ export function StudioLighting() {
       <ContactShadows
         key={shadowKey}
         position={[0, 0.0005, 0]}
-        scale={shadow.scale}
-        far={shadow.far}
+        scale={shadow.scale * frameScale}
+        far={shadow.far * frameScale}
         blur={2.4}
         opacity={0.45}
         resolution={512}

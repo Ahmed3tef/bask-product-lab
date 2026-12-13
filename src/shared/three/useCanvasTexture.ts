@@ -1,7 +1,7 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 
 export type CanvasDraw = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
@@ -17,15 +17,17 @@ function repaint(texture: CanvasTexture, draw: CanvasDraw): boolean {
 }
 
 /**
- * One canvas and one CanvasTexture per mount. `draw` (memoize it with
+ * One canvas and one CanvasTexture per size. `draw` (memoize it with
  * useCallback) repaints the same canvas in place whenever it changes, and
- * once more after web fonts finish loading. Disposed on unmount.
+ * once more after web fonts finish loading. A new size (e.g. a resized
+ * carton panel) allocates a new texture and disposes the old one; callers
+ * should quantize sizes so small changes reuse the texture.
  */
 export function useCanvasTexture(width: number, height: number, draw: CanvasDraw): CanvasTexture {
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
 
-  const [texture] = useState(() => {
+  const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -33,7 +35,7 @@ export function useCanvasTexture(width: number, height: number, draw: CanvasDraw
     tex.colorSpace = SRGBColorSpace;
     tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     return tex;
-  });
+  }, [width, height, gl]);
 
   useEffect(() => {
     let cancelled = false;

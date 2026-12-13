@@ -1,7 +1,8 @@
 import type { BlisterFoil } from "./blister.schema";
 import type { BottleVariant, LabelTemplate, PlasticFinish } from "./bottle.schema";
-import type { CartonFinish, CartonSize } from "./carton.schema";
-import type { ProductId } from "./product.schema";
+import type { CartonEdge, CartonFinish, CartonTypography, TextAlign } from "./carton.schema";
+import type { LabConfig, ProductId } from "./product.schema";
+import { CARTON_UNITS_PER_MM } from "./specs";
 import type { ScoreLine, TabletShape } from "./tablet.schema";
 
 export type CameraPresetId = "threeQuarter" | "front" | "side" | "back";
@@ -56,10 +57,10 @@ export const PRODUCTS: Record<ProductId, ProductDefinition> = {
     description: "Folding paperboard carton with printed artwork.",
     target: [0, 0.5, 0],
     presets: {
-      threeQuarter: { azimuth: 32, elevation: 16, distance: 2.9 },
-      front: { azimuth: 0, elevation: 8, distance: 2.9 },
-      side: { azimuth: 90, elevation: 8, distance: 2.9 },
-      back: { azimuth: 180, elevation: 8, distance: 2.9 },
+      threeQuarter: { azimuth: 32, elevation: 16, distance: 2.6 },
+      front: { azimuth: 0, elevation: 8, distance: 2.6 },
+      side: { azimuth: 90, elevation: 8, distance: 2.6 },
+      back: { azimuth: 180, elevation: 8, distance: 2.6 },
     },
     orbit: { minDistance: 1.6, maxDistance: 5, maxPolarAngle: 100 * DEG },
     shadow: { scale: 2.2, far: 1.2 },
@@ -82,6 +83,23 @@ export const PRODUCTS: Record<ProductId, ProductDefinition> = {
 
 export const PRODUCT_ORDER: ProductId[] = ["bottle", "carton", "tablet"];
 
+/** Standard carton (82 × 120 × 50 mm) bounding radius, in carton units. */
+const STANDARD_CARTON_RADIUS = 0.5 * Math.hypot(82, 120, 50) * CARTON_UNITS_PER_MM;
+
+/**
+ * Framing for products whose size is configurable. Camera distances, orbit
+ * limits and shadow size in PRODUCTS are written for the default size and
+ * multiplied by `scale`; `targetY` replaces the preset target height.
+ */
+export function productFrame(config: LabConfig): { scale: number; targetY: number } {
+  if (config.activeProduct === "carton") {
+    const { width, height, depth } = config.carton.dimensions;
+    const radius = 0.5 * Math.hypot(width, height, depth) * CARTON_UNITS_PER_MM;
+    return { scale: radius / STANDARD_CARTON_RADIUS, targetY: (height * CARTON_UNITS_PER_MM) / 2 };
+  }
+  return { scale: 1, targetY: PRODUCTS[config.activeProduct].target[1] };
+}
+
 export const BOTTLE_VARIANT_LABELS: Record<BottleVariant, string> = {
   liquid: "Liquid",
   tablet: "Tablets",
@@ -93,15 +111,26 @@ export const LABEL_TEMPLATE_LABELS: Record<LabelTemplate, string> = {
   premium: "Premium",
 };
 
-export const CARTON_SIZE_LABELS: Record<CartonSize, string> = {
-  compact: "Compact",
-  standard: "Standard",
-  large: "Large",
-};
-
 export const CARTON_FINISH_LABELS: Record<CartonFinish, string> = {
   matte: "Matte",
   satin: "Satin",
+  gloss: "Gloss",
+};
+
+export const CARTON_EDGE_LABELS: Record<CartonEdge, string> = {
+  crisp: "Crisp",
+  soft: "Soft",
+};
+
+export const CARTON_TYPOGRAPHY_LABELS: Record<CartonTypography, string> = {
+  sans: "Sans",
+  serif: "Serif",
+  mono: "Mono",
+};
+
+export const TEXT_ALIGN_LABELS: Record<TextAlign, string> = {
+  left: "Left",
+  center: "Center",
 };
 
 export const BLISTER_FOIL_LABELS: Record<BlisterFoil, string> = {

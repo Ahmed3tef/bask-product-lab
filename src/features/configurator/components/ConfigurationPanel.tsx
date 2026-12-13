@@ -6,7 +6,11 @@ import { Segmented } from "@/shared/ui/Segmented";
 import { SwatchPicker } from "@/shared/ui/SwatchPicker";
 import { Slider } from "@/shared/ui/Slider";
 import { TextField } from "@/shared/ui/TextField";
+import { ReadOnlyField } from "@/shared/ui/ReadOnlyField";
+import { tabletsPerPack } from "../config/blister.schema";
 import { TABLET_QUANTITY, type BottleLabelCopy } from "../config/bottle.schema";
+import { CARTON_DIMENSIONS_MM, CARTON_PACKS } from "../config/carton.schema";
+import { bottleQuantityText, cartonCountText, cartonPackCount } from "../config/quantityText";
 import {
   BOTTLE_BODY_COLORS,
   BOTTLE_VARIANT_LABELS,
@@ -15,18 +19,17 @@ import {
   PLASTIC_FINISH_LABELS,
   CARTON_COLORS,
   CARTON_FINISH_LABELS,
-  CARTON_SIZE_LABELS,
+  CARTON_EDGE_LABELS,
+  CARTON_TYPOGRAPHY_LABELS,
+  TEXT_ALIGN_LABELS,
   INK_COLORS,
   LABEL_TEMPLATE_LABELS,
   PRODUCTS,
-  SCORE_LINE_LABELS,
-  TABLET_COLORS,
-  TABLET_SHAPE_LABELS,
 } from "../config/catalog";
-import { TABLET_SIZE_MM, type TabletConfig } from "../config/tablet.schema";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 import { ProductSummary } from "./ProductSummary";
+import { TabletsSection } from "./TabletsSection";
 
 function options<T extends string>(labels: Record<T, string>) {
   return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
@@ -55,6 +58,7 @@ function BottleControls() {
   const updateBottle = useConfiguratorStore((s) => s.updateBottle);
   const updateBottleLabel = useConfiguratorStore((s) => s.updateBottleLabel);
   const label = bottle.labels[bottle.variant];
+  const tablets = bottle.variant === "tablet";
   return (
     <>
       <Section title="Product type">
@@ -85,7 +89,7 @@ function BottleControls() {
           onChange={(inkColor) => updateBottle({ inkColor })}
         />
         <div className="grid grid-cols-2 gap-3">
-          {BOTTLE_LABEL_FIELDS.map((field) => (
+          {BOTTLE_LABEL_FIELDS.filter((field) => !(tablets && field.key === "footerRight")).map((field) => (
             <TextField
               key={field.key}
               label={field.label}
@@ -95,6 +99,13 @@ function BottleControls() {
             />
           ))}
         </div>
+        {tablets && (
+          <ReadOnlyField
+            label="Quantity"
+            value={bottleQuantityText(bottle.tabletBottle.quantity)}
+            note="Printed from the tablet quantity above."
+          />
+        )}
       </Section>
     </>
   );
@@ -138,63 +149,21 @@ function TabletBottleControls() {
           onChange={(labelColor) => updateTabletBottle({ labelColor })}
         />
       </Section>
-      <Section title="Tablets inside">
-        {opaque && <p className="-mt-2 text-xs text-muted">Hidden by the opaque bottle, but kept in the configuration.</p>}
-        <TabletControls tablet={config.tablet} onChange={updateTabletBottleTablet} showScore={false} />
-        <Slider
-          label="Quantity"
-          value={config.quantity}
-          min={TABLET_QUANTITY.min}
-          max={TABLET_QUANTITY.max}
-          step={TABLET_QUANTITY.step}
-          format={(n) => `${n} tablets`}
-          onChange={(quantity) => updateTabletBottle({ quantity })}
-          hint={!opaque && full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined}
-        />
-      </Section>
-    </>
-  );
-}
-
-function TabletControls({
-  tablet,
-  onChange,
-  showScore = true,
-}: {
-  tablet: TabletConfig;
-  onChange: (patch: Partial<TabletConfig>) => void;
-  showScore?: boolean;
-}) {
-  return (
-    <>
-      <Segmented
-        legend="Shape"
-        value={tablet.shape}
-        options={options(TABLET_SHAPE_LABELS)}
-        onChange={(shape) => onChange({ shape })}
-      />
-      {showScore && (
-        <Segmented
-          legend="Score line"
-          value={tablet.score}
-          options={options(SCORE_LINE_LABELS)}
-          onChange={(score) => onChange({ score })}
-        />
-      )}
-      <SwatchPicker
-        legend="Color"
-        value={tablet.color}
-        swatches={TABLET_COLORS}
-        onChange={(color) => onChange({ color })}
-      />
-      <Slider
-        label="Size"
-        value={tablet.size}
-        min={TABLET_SIZE_MM.min}
-        max={TABLET_SIZE_MM.max}
-        step={0.5}
-        format={(mm) => `${mm} mm`}
-        onChange={(size) => onChange({ size })}
+      <TabletsSection
+        title="Tablets"
+        tablet={config.tablet}
+        onChange={updateTabletBottleTablet}
+        focusTablets
+        note={opaque ? "Shown through the bottle while you edit them." : undefined}
+        quantity={{
+          value: config.quantity,
+          min: TABLET_QUANTITY.min,
+          max: TABLET_QUANTITY.max,
+          step: TABLET_QUANTITY.step,
+          format: (n) => `${n} tablets`,
+          onChange: (quantity) => updateTabletBottle({ quantity }),
+          hint: full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined,
+        }}
       />
     </>
   );
@@ -205,29 +174,77 @@ function CartonControls() {
   const updateCarton = useConfiguratorStore((s) => s.updateCarton);
   const updateCartonCopy = useConfiguratorStore((s) => s.updateCartonCopy);
   const updateCartonTablet = useConfiguratorStore((s) => s.updateCartonTablet);
+  const fill = useExperienceStore((s) => s.cartonFill);
+  const perPack = tabletsPerPack(carton.blister);
+  const countText = cartonCountText(carton.quantity, carton.blister);
+  const fillHint = !fill
+    ? undefined
+    : !fill.fits
+      ? "These tablets don't fit a blister card in this carton. Make the carton larger or the tablets smaller."
+      : fill.packs < fill.needed
+        ? `This carton's depth holds ${fill.packs} blister ${fill.packs === 1 ? "pack" : "packs"} of these tablets.`
+        : undefined;
+  const open = useExperienceStore((s) => s.cartonOpen);
+  const setCartonOpen = useExperienceStore((s) => s.setCartonOpen);
+  const { dimensions } = carton;
+  const setDimension = (key: keyof typeof dimensions) => (value: number) =>
+    updateCarton({ dimensions: { ...dimensions, [key]: value } });
   return (
     <>
       <Section title="Carton">
+        <Button variant="outline" aria-pressed={open} onClick={() => setCartonOpen(!open)} className="w-full">
+          {open ? "Close carton" : "Open carton"}
+        </Button>
+        {(["width", "height", "depth"] as const).map((key) => (
+          <Slider
+            key={key}
+            label={key[0].toUpperCase() + key.slice(1)}
+            value={dimensions[key]}
+            min={CARTON_DIMENSIONS_MM[key].min}
+            max={CARTON_DIMENSIONS_MM[key].max}
+            step={1}
+            format={(mm) => `${mm} mm`}
+            onChange={setDimension(key)}
+          />
+        ))}
         <Segmented
-          legend="Size"
-          value={carton.size}
-          options={options(CARTON_SIZE_LABELS)}
-          onChange={(size) => updateCarton({ size })}
-        />
-        <Segmented
-          legend="Finish"
+          legend="Surface finish"
           value={carton.finish}
           options={options(CARTON_FINISH_LABELS)}
           onChange={(finish) => updateCarton({ finish })}
         />
+        <Segmented
+          legend="Edges"
+          value={carton.edgeStyle}
+          options={options(CARTON_EDGE_LABELS)}
+          onChange={(edgeStyle) => updateCarton({ edgeStyle })}
+        />
+      </Section>
+      <TabletsSection
+        title="Tablets"
+        tablet={carton.tablet}
+        onChange={updateCartonTablet}
+        focusTablets
+        note="The carton opens and lifts a blister pack while you edit them."
+        quantity={{
+          value: carton.quantity,
+          min: perPack * CARTON_PACKS.min,
+          max: perPack * CARTON_PACKS.max,
+          step: perPack,
+          format: (n) => `${n} tablets · ${cartonPackCount(n, carton.blister)} packs of ${perPack}`,
+          onChange: (quantity) => updateCarton({ quantity }),
+          hint: fillHint,
+        }}
+      />
+      <Section title="Colors">
         <SwatchPicker
-          legend="Primary color"
+          legend="Main color"
           value={carton.primaryColor}
           swatches={CARTON_COLORS}
           onChange={(primaryColor) => updateCarton({ primaryColor })}
         />
         <SwatchPicker
-          legend="Accent color"
+          legend="Secondary color"
           value={carton.accentColor}
           swatches={CARTON_COLORS}
           onChange={(accentColor) => updateCarton({ accentColor })}
@@ -248,9 +265,29 @@ function CartonControls() {
             onChange={(productName) => updateCartonCopy({ productName })}
           />
         </div>
-      </Section>
-      <Section title="Sample tablets">
-        <TabletControls tablet={carton.tablet} onChange={updateCartonTablet} />
+        <TextField
+          label="Description"
+          value={carton.copy.description}
+          maxLength={90}
+          onChange={(description) => updateCartonCopy({ description })}
+        />
+        <ReadOnlyField
+          label="Count"
+          value={`${countText.count} · ${countText.detail}`}
+          note="Printed from the tablet quantity above."
+        />
+        <Segmented
+          legend="Typography"
+          value={carton.typography}
+          options={options(CARTON_TYPOGRAPHY_LABELS)}
+          onChange={(typography) => updateCarton({ typography })}
+        />
+        <Segmented
+          legend="Text alignment"
+          value={carton.textAlign}
+          options={options(TEXT_ALIGN_LABELS)}
+          onChange={(textAlign) => updateCarton({ textAlign })}
+        />
       </Section>
     </>
   );
@@ -259,11 +296,7 @@ function CartonControls() {
 function StandaloneTabletControls() {
   const tablet = useConfiguratorStore((s) => s.tablet);
   const updateTablet = useConfiguratorStore((s) => s.updateTablet);
-  return (
-    <Section title="Tablet">
-      <TabletControls tablet={tablet} onChange={updateTablet} />
-    </Section>
-  );
+  return <TabletsSection title="Tablet" tablet={tablet} onChange={updateTablet} />;
 }
 
 export function ConfigurationPanel() {

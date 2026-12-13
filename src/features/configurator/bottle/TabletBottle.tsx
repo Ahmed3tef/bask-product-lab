@@ -1,10 +1,12 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useDisposable } from "@/shared/three/useDisposable";
+import { bottleQuantityText } from "../config/quantityText";
 import { TABLET_BOTTLE } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
+import { useExperienceStore } from "../state/experienceStore";
 import { BottleBody } from "./BottleBody";
 import { BottleCap } from "./BottleCap";
 import { BottleContents } from "./BottleContents";
@@ -65,8 +67,13 @@ export function TabletBottle() {
     invalidate();
   }, [r, config.bodyColor, config.capColor, invalidate]);
 
-  const translucent = config.finish === "translucent";
+  // While the user edits the tablets, an opaque bottle previews as translucent so they stay visible.
+  const tabletFocus = useExperienceStore((s) => s.tabletFocus);
+  const translucent = config.finish === "translucent" || tabletFocus;
   const plasticMaterial = translucent ? r.frostedMaterial : r.opaqueMaterial;
+
+  // The printed quantity always matches the tablets inside; it can't be typed.
+  const labelCopy = useMemo(() => ({ ...copy, footerRight: bottleQuantityText(config.quantity) }), [copy, config.quantity]);
 
   return (
     <group name="TabletBottle">
@@ -82,7 +89,7 @@ export function TabletBottle() {
       <BottleLabel
         shape={TABLET_BOTTLE}
         geometry={r.labelGeometry}
-        copy={copy}
+        copy={labelCopy}
         inkColor={inkColor}
         paperColor={config.labelColor}
       />

@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
-import { PRODUCTS, type CameraPresetId, type ProductDefinition } from "../config/catalog";
+import { PRODUCTS, productFrame, type CameraPresetId, type ProductDefinition } from "../config/catalog";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 
@@ -19,14 +19,22 @@ const AUTO_ROTATE_SPEED = 0.25;
 /** Damping rate of preset moves (higher = faster). */
 const TWEEN_LAMBDA = 5;
 
-function presetGoal(def: ProductDefinition, presetId: CameraPresetId, position: Vector3, target: Vector3) {
+/** Preset camera goal, scaled to the product's current size (see productFrame). */
+function presetGoal(
+  def: ProductDefinition,
+  presetId: CameraPresetId,
+  scale: number,
+  targetY: number,
+  position: Vector3,
+  target: Vector3,
+) {
   const { azimuth, elevation, distance } = def.presets[presetId];
   const az = azimuth * DEG;
   const el = elevation * DEG;
-  target.fromArray(def.target);
+  target.set(def.target[0], targetY, def.target[2]);
   position
     .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
-    .multiplyScalar(distance)
+    .multiplyScalar(distance * scale)
     .add(target);
 }
 
@@ -42,6 +50,11 @@ export function CameraController() {
 
   const activeProduct = useConfiguratorStore((s) => s.activeProduct);
   const def = PRODUCTS[activeProduct];
+  // Resizable products (the carton) re-frame as their size changes.
+  // While the carton's front blister pack is lifted out, frame the taller silhouette.
+  const lifting = useExperienceStore((s) => s.tabletFocus) && activeProduct === "carton";
+  const frameScale = useConfiguratorStore((s) => productFrame(s).scale) * (lifting ? 1.3 : 1);
+  const targetY = useConfiguratorStore((s) => productFrame(s).targetY) * (lifting ? 1.45 : 1);
   const autoRotate = useExperienceStore((s) => s.autoRotate);
   const isInteracting = useExperienceStore((s) => s.isInteracting);
   const cameraRequest = useExperienceStore((s) => s.cameraRequest);
@@ -57,7 +70,7 @@ export function CameraController() {
   // Product switch and preset requests both start a move. The first one snaps.
   useEffect(() => {
     const g = goal.current;
-    presetGoal(def, cameraRequest.preset, g.position, g.target);
+    presetGoal(def, cameraRequest.preset, frameScale, targetY, g.position, g.target);
     const c = controls.current;
     if (!placed.current || reducedMotion) {
       camera.position.copy(g.position);
@@ -69,7 +82,7 @@ export function CameraController() {
       g.active = true;
     }
     invalidate();
-  }, [def, cameraRequest, reducedMotion, camera, invalidate]);
+  }, [def, cameraRequest, frameScale, targetY, reducedMotion, camera, invalidate]);
 
   const rotating = autoRotate && !reducedMotion && !isInteracting;
   useEffect(() => {
@@ -110,8 +123,8 @@ export function CameraController() {
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
-      minDistance={def.orbit.minDistance}
-      maxDistance={def.orbit.maxDistance}
+      minDistance={def.orbit.minDistance * frameScale}
+      maxDistance={def.orbit.maxDistance * frameScale}
       maxPolarAngle={def.orbit.maxPolarAngle}
       onStart={() => {
         goal.current.active = false;

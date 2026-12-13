@@ -112,30 +112,30 @@ export const TABLET_BOTTLE = {
   colors: { ink: "#2B3640", rule: "#8D9399" },
 } as const satisfies BottleShape & Record<string, unknown>;
 
-/** Carton height is the reference dimension (1.0 for the standard size). */
-export const CARTON_SPECS = {
-  sizes: {
-    compact: { height: 0.82, width: 0.58, depth: 0.36 },
-    standard: { height: 1, width: 0.68, depth: 0.42 },
-    large: { height: 1.16, width: 0.76, depth: 0.48 },
-  },
-  colorBarHeight: 0.045,
-  board: "#F3F3F1",
-  roughness: { matte: 0.84, satin: 0.72 },
-} as const;
+/** Carton space: 1.0 = the reference carton's 120 mm height. */
+export const CARTON_UNITS_PER_MM = 1 / 120;
 
 /**
- * Tablet space: max lateral span = 1.0. Tablets are biconvex: a straight
- * side band, a rounded bevel, and a shallow dome, mirrored top and bottom.
- * Heights follow the spec (round 0.36, rounded-square 0.42, oblong 0.25).
+ * Folding carton, from the reference and real folding-boxboard values:
+ * ~0.45 mm board (visible at the open lid and flaps), creased folds of
+ * ~0.6 mm radius (crisp) or a visibly rounded 3 mm (soft).
  */
-export const TABLET_SPECS = {
-  round: { length: 1, width: 1, sideHalf: 0.1, bevelWidth: 0.05, bevelHeight: 0.045, crown: 0.035, groove: { depth: 0.03, halfWidth: 0.025 } },
-  "rounded-square": { length: 1, width: 1, cornerRadius: 0.15, sideHalf: 0.11, bevelWidth: 0.05, bevelHeight: 0.05, crown: 0.05, groove: { depth: 0.035, halfWidth: 0.025 } },
-  oblong: { length: 1, width: 0.5, sideHalf: 0.07, bevelWidth: 0.035, bevelHeight: 0.03, crown: 0.025, groove: { depth: 0.022, halfWidth: 0.02 } },
-  roughness: 0.85,
-  /** Size in the schema is the tablet's longest dimension in millimetres. */
-  defaultSizeMm: 11,
+export const CARTON_SPECS = {
+  boardMm: 0.45,
+  edgeRadiusMm: { crisp: 0.6, soft: 3 },
+  tuckFlapMm: 16,
+  /** Dust flap height as a fraction of carton depth. */
+  dustFlapRatio: 0.32,
+  colors: {
+    board: "#F4F4F1",
+    /** Uncoated inside of the board, slightly gray-warm. */
+    inner: "#E3DFD5",
+    /** Cut edge of the board core. */
+    edge: "#D6D0C2",
+    ink: "#25303B",
+  },
+  /** Physical braille: 1.5 mm dots, 2.5 mm apart, 6 mm cells, 10 mm lines. */
+  braille: { dotMm: 1.5, dotHeightMm: 0.5, dotPitchMm: 2.5, cellPitchMm: 6, linePitchMm: 10, maxLines: 2 },
 } as const;
 
 export const STUDIO = {

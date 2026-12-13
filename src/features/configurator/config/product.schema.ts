@@ -3,8 +3,12 @@ import { bottleConfigSchema } from "./bottle.schema";
 import { cartonConfigSchema } from "./carton.schema";
 import { tabletConfigSchema } from "./tablet.schema";
 
-/** v2: tablet size, and the tablet bottle's colors, contents and quantity. */
-export const SCHEMA_VERSION = 2;
+/**
+ * v2: tablet size, and the tablet bottle's colors, contents and quantity.
+ * v3: carton dimensions, edge style, typography, alignment, description.
+ * v4: tablet length/width/thickness/roughness; carton quantity (count text is generated).
+ */
+export const SCHEMA_VERSION = 4;
 
 export const productIdSchema = z.enum(["bottle", "carton", "tablet"]);
 

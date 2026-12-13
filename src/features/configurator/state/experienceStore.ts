@@ -19,9 +19,19 @@ type ExperienceState = {
    * Reported by the scene; null when no tablet bottle is shown.
    */
   tabletFill: { shown: number; requested: number } | null;
+  /**
+   * True while the user is editing a product's tablets. The scene brings
+   * the tablets into view: the carton opens and lifts its front blister
+   * pack, an opaque bottle previews as translucent.
+   */
+  tabletFocus: boolean;
+  /** Blister packs shown vs. needed, and whether the cavity grid fits the card. Null off the carton. */
+  cartonFill: { packs: number; needed: number; fits: boolean } | null;
 
   setAutoRotate: (on: boolean) => void;
   setTabletFill: (fill: { shown: number; requested: number } | null) => void;
+  setTabletFocus: (on: boolean) => void;
+  setCartonFill: (fill: { packs: number; needed: number; fits: boolean } | null) => void;
   requestCamera: (preset: CameraPresetId) => void;
   setInteracting: (on: boolean) => void;
   setCartonOpen: (open: boolean) => void;
@@ -39,9 +49,13 @@ export const useExperienceStore = create<ExperienceState>()((set) => ({
   cartonOpen: false,
   viewerStatus: "loading",
   tabletFill: null,
+  tabletFocus: false,
+  cartonFill: null,
 
   setAutoRotate: (autoRotate) => set({ autoRotate }),
   setTabletFill: (tabletFill) => set({ tabletFill }),
+  setTabletFocus: (tabletFocus) => set({ tabletFocus }),
+  setCartonFill: (cartonFill) => set({ cartonFill }),
   requestCamera: (preset) =>
     set((s) => ({ cameraRequest: { preset, nonce: s.cameraRequest.nonce + 1 } })),
   setInteracting: (isInteracting) => set({ isInteracting }),
