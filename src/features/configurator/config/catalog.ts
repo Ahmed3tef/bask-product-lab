@@ -22,7 +22,8 @@ export type ProductDefinition = {
   target: [number, number, number];
   presets: Record<CameraPresetId, CameraPreset>;
   orbit: { minDistance: number; maxDistance: number; maxPolarAngle: number };
-  shadow: { scale: number; far: number };
+  /** Contact shadow area and reach; small products can ask for a tighter, darker soft layer. */
+  shadow: { scale: number; far: number; softBlur?: number; softOpacity?: number };
 };
 
 const DEG = Math.PI / 180;
@@ -77,7 +78,7 @@ export const PRODUCTS: Record<ProductId, ProductDefinition> = {
       back: { azimuth: 180, elevation: 20, distance: 3.6 },
     },
     orbit: { minDistance: 1.2, maxDistance: 5, maxPolarAngle: 85 * DEG },
-    shadow: { scale: 2.5, far: 0.5 },
+    shadow: { scale: 2.5, far: 0.4, softBlur: 6, softOpacity: 0.5 },
   },
 };
 

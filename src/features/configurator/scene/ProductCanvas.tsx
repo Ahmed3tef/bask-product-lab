@@ -11,6 +11,7 @@ import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 import { TabletShowcase } from "../tablets/TabletShowcase";
 import { CameraController } from "./CameraController";
+import { StudioBackdrop } from "./StudioBackdrop";
 import { StudioLighting } from "./StudioLighting";
 
 type Dpr = number | [number, number];
@@ -70,6 +71,7 @@ export default function ProductCanvas() {
         // Khronos PBR Neutral: keeps white packaging white and brand colors true,
         // where the default ACES curve grays whites and shifts hues.
         state.gl.toneMapping = NeutralToneMapping;
+        state.gl.toneMappingExposure = STUDIO.exposure;
         // Dev-only handle for inspecting the scene and renderer.info from the console.
         if (process.env.NODE_ENV === "development") {
           (window as unknown as { __productLab?: unknown }).__productLab = state;
@@ -80,6 +82,7 @@ export default function ProductCanvas() {
       <color attach="background" args={[STUDIO.background]} />
       <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(FULL_DPR)} />
       <ContextLossWatcher />
+      <StudioBackdrop />
       <StudioLighting />
       <ActiveProduct />
       <CameraController />

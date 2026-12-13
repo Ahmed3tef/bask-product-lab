@@ -138,6 +138,53 @@ export const CARTON_SPECS = {
   braille: { dotMm: 1.5, dotHeightMm: 0.5, dotPitchMm: 2.5, cellPitchMm: 6, linePitchMm: 10, maxLines: 2 },
 } as const;
 
+/**
+ * The photo studio, in one place. Modeled on a commercial tabletop setup:
+ * a warm-neutral seamless sweep, one large soft key (upper front-left), a
+ * dimmer fill (right), two narrow rim strips behind the product, an
+ * overhead box, and a mid-gray floor for reflections to sit on.
+ *
+ * Direct lights shade the product; the Lightformers only exist in the baked
+ * environment map, where they become the soft reflections in gloss and
+ * glass. No shadow maps and no post-processing: grounding comes from two
+ * baked contact-shadow layers.
+ */
 export const STUDIO = {
+  /** Shown before WebGL starts (matches the backdrop's horizon). */
   background: "#E4E3DF",
+  backdrop: {
+    /** Seamless sweep: overhead, horizon band, floor under the product. */
+    top: "#EDECE8",
+    horizon: "#E3E1DC",
+    floor: "#E0DED8",
+    /** Darkening at the frame corners, so the product stays the brightest area. */
+    vignette: 0.07,
+  },
+  /** Tone mapping exposure (Khronos PBR Neutral). */
+  exposure: 1.02,
+  lights: {
+    ambient: { sky: "#F5F3EF", ground: "#BDB8AF", intensity: 0.45 },
+    key: { position: [-2.6, 4, 3.2], intensity: 1.55, color: "#FFF9F0" },
+    fill: { position: [3.2, 1.8, 2.4], intensity: 0.5, color: "#F2F5FA" },
+    rim: { position: [0, 3, -4], intensity: 0.75, color: "#FFFFFF" },
+  },
+  environment: {
+    /** The studio walls as seen in reflections: light warm gray, never black. */
+    walls: "#8F8D88",
+    /** The floor below the horizon, so reflections read as grounded. */
+    floor: "#6E6B66",
+    softbox: { key: 5.5, fill: 2, rim: 2.4, top: 2.6 },
+  },
+  /*
+   * Contact shadows are a blurred footprint seen from below; the blur is what
+   * lets them reach past the product's base. The soft layer is nudged back
+   * and to the right, away from the front-left key, like a softbox shadow.
+   */
+  shadows: {
+    color: "#2E2A25",
+    /** Tight occlusion where the product meets the floor. */
+    contact: { opacity: 0.6, blur: 2.5, farRatio: 0.25 },
+    /** Wide, soft penumbra from the large key (offset as a fraction of the shadow area). */
+    soft: { opacity: 0.38, blur: 11, farRatio: 1, offset: [0.025, -0.025] },
+  },
 } as const;

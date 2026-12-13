@@ -2,56 +2,100 @@
 
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { PRODUCTS, productFrame } from "../config/catalog";
+import { STUDIO } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
 
+const L = STUDIO.lights;
+const E = STUDIO.environment;
+const S = STUDIO.shadows;
+const AIM: [number, number, number] = [0, 0.5, 0];
+
 /**
- * Studio rig from the spec: soft upper-front-left key, gentle right fill,
- * subtle rim. Reflections come from procedural Lightformers baked once
- * (no HDR download). Contact shadows are baked once per product shape.
+ * Studio reflections, baked once into a 256 px cube map (no HDR download):
+ * - the room: light warm-gray walls and a darker floor below the horizon, so
+ *   gloss and glass reflect a grounded studio rather than a void;
+ * - a large key softbox (upper front-left) that draws the long highlight on
+ *   glass and the soft sheen on board and tablets;
+ * - a dimmer fill panel (right), two narrow rim strips behind the product
+ *   that trace its silhouette, and an overhead box for tops and shoulders.
  */
-export function StudioLighting() {
+function StudioEnvironment() {
+  return (
+    <Environment resolution={256} frames={1}>
+      <color attach="background" args={[E.walls]} />
+      <mesh position={[0, -3, 0]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[40, 40]} />
+        <meshBasicMaterial color={E.floor} />
+      </mesh>
+      <Lightformer form="rect" intensity={E.softbox.key} position={[-3, 2.4, 2.4]} scale={[2, 5, 1]} target={AIM} />
+      <Lightformer form="rect" intensity={E.softbox.fill} position={[3.3, 1.6, 2]} scale={[1.6, 4, 1]} target={AIM} />
+      <Lightformer form="rect" intensity={E.softbox.rim} position={[-2.6, 1.8, -2.8]} scale={[0.5, 4, 1]} target={AIM} />
+      <Lightformer form="rect" intensity={E.softbox.rim} position={[2.6, 1.8, -2.8]} scale={[0.5, 4, 1]} target={AIM} />
+      <Lightformer form="rect" intensity={E.softbox.top} position={[0, 5, 0.5]} scale={[4, 4, 1]} target={[0, 0, 0]} />
+    </Environment>
+  );
+}
+
+/**
+ * Two baked contact-shadow layers, like a real tabletop shot: a tight, dark
+ * occlusion line where the product touches the floor, and a wide, soft
+ * penumbra from the large key. Re-baked only when the silhouette can change.
+ */
+function StudioShadows() {
   const activeProduct = useConfiguratorStore((s) => s.activeProduct);
   const frameScale = useConfiguratorStore((s) => productFrame(s).scale);
-  // Re-bake the contact shadow only when the silhouette can change. Carton
-  // dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
+  // Carton dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
   const shadowKey = useConfiguratorStore((s) => {
     const d = s.carton.dimensions;
     const bucket = (mm: number) => Math.round(mm / 5);
     return `${s.activeProduct}:${s.bottle.variant}:${s.tablet.shape}:${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}`;
   });
   const { shadow } = PRODUCTS[activeProduct];
+  const scale = shadow.scale * frameScale;
+  const far = shadow.far * frameScale;
 
   return (
     <>
-      <hemisphereLight args={["#F4F2EE", "#B8B4AC", 0.35]} />
-      <directionalLight position={[-2.5, 4, 3]} intensity={1.4} />
-      <directionalLight position={[3, 2, 2]} intensity={0.45} />
-      <directionalLight position={[0, 3, -4]} intensity={0.7} />
-
-      <Environment resolution={256} frames={1}>
-        {/* The studio itself: light gray all round, so glossy surfaces never reflect black. */}
-        <color attach="background" args={["#8f8d88"]} />
-        {/* Key softbox: the bright strip on the upper-left of glossy surfaces. */}
-        <Lightformer form="rect" intensity={7} position={[-3, 2.2, 2.2]} scale={[1.4, 5, 1]} target={[0, 0.5, 0]} />
-        {/* Fill: a softer, dimmer strip on the right. */}
-        <Lightformer form="rect" intensity={2.2} position={[3.2, 1.6, 1.8]} scale={[1.2, 4, 1]} target={[0, 0.5, 0]} />
-        {/* Rim: separates the shoulder and cap from the backdrop. */}
-        <Lightformer form="rect" intensity={2.5} position={[0, 3, -3]} scale={[4, 1.5, 1]} target={[0, 0.5, 0]} />
-        {/* Overhead softbox: lifts the cap top and the top of the shoulder. */}
-        <Lightformer form="rect" intensity={3} position={[0, 5, 0.5]} scale={[4, 4, 1]} target={[0, 0, 0]} />
-      </Environment>
-
       <ContactShadows
-        key={shadowKey}
-        position={[0, 0.0005, 0]}
-        scale={shadow.scale * frameScale}
-        far={shadow.far * frameScale}
-        blur={2.4}
-        opacity={0.45}
+        key={`contact:${shadowKey}`}
+        position={[0, 0.0006, 0]}
+        scale={scale}
+        far={far * S.contact.farRatio}
+        blur={S.contact.blur}
+        opacity={S.contact.opacity}
         resolution={512}
         frames={1}
-        color="#3A3530"
+        color={S.color}
       />
+      <ContactShadows
+        key={`soft:${shadowKey}`}
+        position={[S.soft.offset[0] * scale, 0.0003, S.soft.offset[1] * scale]}
+        scale={scale * 1.15}
+        far={far * S.soft.farRatio}
+        blur={shadow.softBlur ?? S.soft.blur}
+        opacity={shadow.softOpacity ?? S.soft.opacity}
+        resolution={256}
+        frames={1}
+        color={S.color}
+      />
+    </>
+  );
+}
+
+/**
+ * The photo-studio rig. Direct lights do the shading (key, fill, rim and a
+ * warm/cool ambient); the environment provides reflections; contact shadows
+ * ground the product. No shadow maps, no post-processing.
+ */
+export function StudioLighting() {
+  return (
+    <>
+      <hemisphereLight args={[L.ambient.sky, L.ambient.ground, L.ambient.intensity]} />
+      <directionalLight position={[...L.key.position]} intensity={L.key.intensity} color={L.key.color} />
+      <directionalLight position={[...L.fill.position]} intensity={L.fill.intensity} color={L.fill.color} />
+      <directionalLight position={[...L.rim.position]} intensity={L.rim.intensity} color={L.rim.color} />
+      <StudioEnvironment />
+      <StudioShadows />
     </>
   );
 }
