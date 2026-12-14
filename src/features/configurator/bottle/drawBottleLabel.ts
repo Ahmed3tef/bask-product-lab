@@ -1,4 +1,6 @@
+import type { LabelLayout } from "../config/logo.schema";
 import type { ProductText } from "../config/text.schema";
+import { drawLogo, logoRect } from "../logo/logoPlacement";
 
 export type PrintedText = Omit<ProductText, "typography">;
 
@@ -22,6 +24,8 @@ const LAYOUT = {
   textAngle: -44.4,
   frameTop: 0.126,
   frameBottom: 0.849,
+  /** The logo stays this far inside the frame (degrees, label-height fraction). */
+  logoInset: { angle: 3, height: 0.02 },
   brand: { baseline: 0.257, cap: 0.0985, maxAngle: 76 },
   subline: { baseline: 0.35, cap: 0.057, tracking: 0.2, maxAngle: 60 },
   highlight: { baseline: 0.52, cap: 0.045, maxAngle: 92 },
@@ -36,7 +40,8 @@ const CAP_RATIO = 0.7;
 /**
  * Draws the label artwork from the shared product text: brand and subline,
  * an optional highlight in the secondary color, the product name over up to
- * two lines, and a footer of description | generated quantity.
+ * two lines, and a footer of description | generated quantity. `layout`
+ * hides text blocks and places the logo (if any) inside the frame.
  */
 export function drawBottleLabel(
   ctx: CanvasRenderingContext2D,
@@ -46,6 +51,9 @@ export function drawBottleLabel(
   text: PrintedText,
   quantity: string,
   style: LabelStyle,
+  layout: LabelLayout,
+  /** The decoded logo (see useLogoBitmap), or null. */
+  logo: ImageBitmap | null,
 ) {
   const arc = style.arcDegrees;
   const xAt = (degrees: number) => ((degrees + arc / 2) / arc) * width;
@@ -100,20 +108,31 @@ export function drawBottleLabel(
     ctx.fillText(value, x, height * baseline);
   };
 
-  line(text.brandName, LAYOUT.brand.baseline, LAYOUT.brand, 500, text.primaryColor);
-  line(text.brandSubline, LAYOUT.subline.baseline, LAYOUT.subline, 400, text.primaryColor);
+  if (layout.showBrand) {
+    line(text.brandName, LAYOUT.brand.baseline, LAYOUT.brand, 500, text.primaryColor);
+    line(text.brandSubline, LAYOUT.subline.baseline, LAYOUT.subline, 400, text.primaryColor);
+  }
   line(text.highlight, LAYOUT.highlight.baseline, LAYOUT.highlight, style.boldWeight, text.accentColor);
 
   // Product name: up to two lines, broken between words.
   font(LAYOUT.title.cap, 500);
   const titleWidth = LAYOUT.title.maxAngle * pxPerDegree;
-  const lines = wrapTwo(ctx, text.productName, titleWidth);
+  const lines = layout.showProductName ? wrapTwo(ctx, text.productName, titleWidth) : [];
   const baselines = lines.length === 1 ? [LAYOUT.title.baselines[1]] : LAYOUT.title.baselines;
   lines.forEach((value, i) => line(value, baselines[i], LAYOUT.title, 500, text.primaryColor));
 
-  const footer = [text.description, quantity].filter(Boolean).join("  |  ");
+  const footer = [layout.showDescription ? text.description : "", quantity].filter(Boolean).join("  |  ");
   line(footer, LAYOUT.footer.baseline, LAYOUT.footer, 400, text.primaryColor);
   ctx.letterSpacing = "0px";
+
+  if (logo && layout.logo.visible) {
+    // Inside the frame, above the footer rule. Pixels are physically square on the label, so the logo keeps its proportions on the bottle.
+    const { angle, height: inset } = LAYOUT.logoInset;
+    const x0 = xAt(-LAYOUT.frameAngle + angle);
+    const y0 = height * (LAYOUT.frameTop + inset);
+    const area = { x: x0, y: y0, width: xAt(LAYOUT.frameAngle - angle) - x0, height: height * (LAYOUT.rule - inset) - y0 };
+    drawLogo(ctx, logo, logoRect(area, layout.logo, logo.width, logo.height));
+  }
 }
 
 /** Splits into at most two lines that fit `maxWidth` (the second line may still be shrunk). */

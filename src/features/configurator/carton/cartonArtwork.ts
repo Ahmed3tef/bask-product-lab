@@ -1,4 +1,6 @@
+import type { LabelLayout } from "../config/logo.schema";
 import { CARTON_SPECS, CARTON_UNITS_PER_MM } from "../config/specs";
+import { drawLogo, logoRect } from "../logo/logoPlacement";
 import type { ProductText, TextAlign } from "../config/text.schema";
 
 /** The box's printed copy plus the count lines, which are generated from the quantity (see quantityText). */
@@ -147,7 +149,11 @@ function emblem(c: Canvas, x: number, y: number, size: number, main: string, sec
   plus(x + size * 0.6, y + size * 0.6, secondary);
 }
 
-/** Emblem plus brand name and subline. Returns the block's height. */
+/**
+ * Emblem plus brand name and subline. Returns the block's height. Without
+ * the emblem (the front, when an uploaded logo stands in for it) the text
+ * starts where the emblem would have been.
+ */
 function brandBlock(
   c: Canvas,
   copy: CartonArtCopy,
@@ -157,18 +163,20 @@ function brandBlock(
   scale: number,
   align: TextAlign,
   maxWidth: number,
+  withEmblem = true,
 ): number {
   const E = 0.13 * scale;
+  const markWidth = withEmblem ? E * 1.15 : 0;
   const brandSize = 0.085 * scale;
   const subSize = 0.042 * scale;
   const brand = { size: brandSize, weight: style.boldWeight, color: style.main, family: style.family };
   const sub = { size: subSize, weight: 400, color: style.main, family: style.family, tracking: 0.18 };
   const textWidth = Math.max(measure(c, copy.brandName, brand), measure(c, copy.brandSubline, sub));
-  const groupWidth = Math.min(E * 1.15 + textWidth, maxWidth);
+  const groupWidth = Math.min(markWidth + textWidth, maxWidth);
   const left = align === "center" ? x - groupWidth / 2 : x;
-  emblem(c, left, y, E, style.main, style.secondary);
-  const tx = left + E * 1.15;
-  const room = maxWidth - E * 1.15;
+  if (withEmblem) emblem(c, left, y, E, style.main, style.secondary);
+  const tx = left + markWidth;
+  const room = maxWidth - markWidth;
   text(c, copy.brandName, tx, y + E * 0.6, { ...brand, maxWidth: room });
   text(c, copy.brandSubline, tx, y + E * 0.98, { ...sub, maxWidth: room });
   return E;
@@ -205,34 +213,41 @@ export function brailleBlockHeight(lineCount: number): number {
   return (lineCount - 1) * B.linePitchMm * mm + 2 * B.dotPitchMm * mm + B.dotMm * mm;
 }
 
+/** Which front blocks print (from the carton's label layout). */
+export type FrontBlocks = Pick<LabelLayout, "showBrand" | "showProductName" | "showDescription">;
+
 /**
  * Front layout. Text sizes start proportional to the panel width; if the
  * top-down flow would collide with the bottom-anchored count and color bar
  * (short cartons), everything is scaled down together until it fits.
+ * Hidden blocks give their space to the blocks below them. The braille
+ * (the product name, embossed) stays even when the printed name is hidden.
  */
-export function layoutFront(w: number, h: number, copy: CartonArtCopy) {
+export function layoutFront(w: number, h: number, copy: CartonArtCopy, blocks: FrontBlocks) {
   const m = 0.09 * w;
   const maxCells = Math.max(1, Math.floor((w - 2 * m) / (B.cellPitchMm * mm)));
   const lines = brailleLines(copy.productName, maxCells, B.maxLines);
   let scale = w;
   for (let i = 0; i < 10; i++) {
-    const layout = flowFront(w, h, m, scale, lines.length);
+    const layout = flowFront(w, h, m, scale, lines.length, blocks);
     if (layout.fits) return { ...layout, lines, m };
     scale *= 0.9;
   }
-  return { ...flowFront(w, h, m, scale, lines.length), lines, m };
+  return { ...flowFront(w, h, m, scale, lines.length, blocks), lines, m };
 }
 
-function flowFront(w: number, h: number, m: number, scale: number, brailleLineCount: number) {
+function flowFront(w: number, h: number, m: number, scale: number, brailleLineCount: number, blocks: FrontBlocks) {
   const brandTop = m * 0.9;
-  const brailleTop = brandTop + 0.13 * scale + 0.07 * scale;
+  const brailleTop = blocks.showBrand ? brandTop + 0.13 * scale + 0.07 * scale : brandTop;
   const brailleHeight = brailleBlockHeight(brailleLineCount);
   const nameSize = 0.1 * scale;
-  const nameBaseline = brailleTop + brailleHeight + (brailleHeight ? 0.07 * scale : 0) + nameSize * 0.8;
+  const afterBraille = brailleTop + brailleHeight + (brailleHeight ? 0.07 * scale : 0);
+  const nameBaseline = afterBraille + nameSize * 0.8;
   const highlightSize = 0.1 * scale;
-  const highlightBaseline = nameBaseline + highlightSize * 1.1;
+  const highlightBaseline = blocks.showProductName ? nameBaseline + highlightSize * 1.1 : afterBraille + highlightSize * 0.8;
   const descSize = 0.048 * scale;
   const descTop = highlightBaseline + descSize * 1.7;
+  const descLines = blocks.showDescription ? 2 : 0;
 
   const barHeight = 0.042 * h;
   const barTop = h - 0.035 * h - barHeight;
@@ -240,7 +255,7 @@ function flowFront(w: number, h: number, m: number, scale: number, brailleLineCo
   const detailBaseline = barTop - 0.07 * scale;
   const countSize = 0.062 * scale;
   const countBaseline = detailBaseline - detailSize * 1.45;
-  const flowBottom = descTop + descSize * 1.32 * 2;
+  const flowBottom = descTop + descSize * 1.32 * descLines;
   const fits = flowBottom + 0.04 * scale <= countBaseline - countSize;
   return {
     scale,
@@ -270,10 +285,14 @@ export function drawFront(
   h: number,
   copy: CartonArtCopy,
   style: ArtStyle,
+  layout: LabelLayout,
+  /** The decoded logo (see useLogoBitmap), or null. */
+  logo: ImageBitmap | null,
 ) {
   const c = canvas(ctx, widthPx, heightPx, w, h);
   paper(c, style.paper);
-  const L = layoutFront(w, c.h, copy);
+  const L = layoutFront(w, c.h, copy, layout);
+  const showLogo = Boolean(logo && layout.logo.visible);
   const { m } = L;
   const center = style.align === "center";
   const x = center ? w / 2 : m;
@@ -281,23 +300,32 @@ export function drawFront(
   const maxWidth = w - 2 * m;
   const f = style.family;
 
-  brandBlock(c, copy, style, x, L.brandTop, L.scale, style.align, maxWidth);
+  // An uploaded logo replaces the placeholder emblem on the front.
+  if (layout.showBrand) brandBlock(c, copy, style, x, L.brandTop, L.scale, style.align, maxWidth, !showLogo);
   // The braille itself is real geometry (see BrailleDots); nothing is printed there.
-  text(c, copy.productName, x, L.nameBaseline, { size: L.nameSize, weight: style.boldWeight, color: style.main, family: f, align, maxWidth });
+  if (layout.showProductName) text(c, copy.productName, x, L.nameBaseline, { size: L.nameSize, weight: style.boldWeight, color: style.main, family: f, align, maxWidth });
   text(c, copy.highlight, x, L.highlightBaseline, { size: L.highlightSize, weight: style.boldWeight, color: style.secondary, family: f, align, maxWidth });
   const desc = { size: L.descSize, color: style.ink, family: f, align };
-  wrap(c, copy.description, maxWidth, desc, 2).forEach((line, i) =>
+  wrap(c, layout.showDescription ? copy.description : "", maxWidth, desc, 2).forEach((line, i) =>
     text(c, line, x, L.descTop + i * L.descSize * 1.32, { ...desc, maxWidth }),
   );
   text(c, copy.count, x, L.countBaseline, { size: L.countSize, weight: style.boldWeight, color: style.ink, family: f, align, maxWidth });
   text(c, copy.countDetail, x, L.detailBaseline, { size: L.detailSize, color: style.ink, family: f, align, maxWidth });
   // Color bar: from the margin and bleeding round the right-hand edge, as on the reference.
   colorBar(c, m, w, L.barTop, L.barHeight, style);
+
+  if (logo && showLogo) {
+    // Within the margins, above the count lines. Units are physical, so the logo keeps its proportions.
+    const top = m * 0.9;
+    const bottom = L.countBaseline - L.countSize * 1.2;
+    const rect = logoRect({ x: m, y: top, width: maxWidth, height: Math.max(0, bottom - top) }, layout.logo, logo.width, logo.height);
+    drawLogo(ctx, logo, { x: rect.x * c.ppu, y: rect.y * c.ppu, width: rect.width * c.ppu, height: rect.height * c.ppu });
+  }
 }
 
 /** Braille block position on the front panel, matching drawFront's layout. */
-export function frontBraille(w: number, h: number, copy: CartonArtCopy, align: TextAlign): BrailleBlock {
-  const L = layoutFront(w, h, copy);
+export function frontBraille(w: number, h: number, copy: CartonArtCopy, align: TextAlign, blocks: FrontBlocks): BrailleBlock {
+  const L = layoutFront(w, h, copy, blocks);
   return { lines: L.lines, x: L.m, y: L.brailleTop, align, width: w - 2 * L.m };
 }
 

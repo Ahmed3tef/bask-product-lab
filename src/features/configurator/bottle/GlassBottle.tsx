@@ -66,6 +66,7 @@ export function GlassBottle() {
         text={bottle.text}
         quantity={bottleQuantityText(bottle)}
         paperColor={bottle.labelColor}
+        layout={bottle.layout}
       />
       <BottleCap bodyGeometry={r.capBodyGeometry} ridgesGeometry={r.capRidgesGeometry} material={r.capMaterial} />
     </group>

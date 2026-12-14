@@ -1,6 +1,7 @@
 import type { BlisterFoil } from "./blister.schema";
 import type { BottleContents, BottleMaterial, PlasticFinish } from "./bottle.schema";
 import type { CartonEdge, CartonFinish } from "./carton.schema";
+import type { LogoAlign } from "./logo.schema";
 import type { LabConfig, ProductId, ViewId } from "./product.schema";
 import { CARTON_UNITS_PER_MM } from "./specs";
 import type { ScoreLine, TabletShape } from "./tablet.schema";
@@ -166,6 +167,12 @@ export function fontFamilyCss(typography: Typography): string {
 export const TEXT_ALIGN_LABELS: Record<TextAlign, string> = {
   left: "Left",
   center: "Center",
+};
+
+export const LOGO_ALIGN_LABELS: Record<LogoAlign, string> = {
+  left: "Left",
+  center: "Center",
+  right: "Right",
 };
 
 export const BLISTER_FOIL_LABELS: Record<BlisterFoil, string> = {

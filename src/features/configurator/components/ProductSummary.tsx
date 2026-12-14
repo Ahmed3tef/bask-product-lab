@@ -18,6 +18,7 @@ import {
   TYPOGRAPHY_LABELS,
   VIEWS,
 } from "../config/catalog";
+import type { LabelLayout, LogoAsset } from "../config/logo.schema";
 import type { LabConfig } from "../config/product.schema";
 import { bottleQuantityText, cartonCountText } from "../config/quantityText";
 import type { TabletConfig } from "../config/tablet.schema";
@@ -44,11 +45,12 @@ function tabletRows(tablet: TabletConfig): Row[] {
   ];
 }
 
-function textRows(text: ProductText): Row[] {
+function textRows(text: ProductText, layout: LabelLayout, logo: LogoAsset | null): Row[] {
   return [
     ["Brand", `${text.brandName} ${text.brandSubline}`.trim()],
     ["Product", text.productName],
     ["Font", `${TYPOGRAPHY_LABELS[text.typography]}, ${TEXT_ALIGN_LABELS[text.textAlign].toLowerCase()}`],
+    ["Logo", logo ? `${logo.name}${layout.logo.visible ? "" : " (hidden)"}` : "None"],
   ];
 }
 
@@ -70,7 +72,7 @@ function summaryRows(config: LabConfig): Row[] {
       ],
       ["Medicine", BOTTLE_CONTENTS_LABELS[bottle.contents]],
       ["Quantity", bottleQuantityText(bottle)],
-      ...textRows(bottle.text),
+      ...textRows(bottle.text, bottle.layout, config.logo),
     ];
     return bottle.contents === "tablets" ? [...rows, ...tabletRows(config.tablet)] : rows;
   }
@@ -80,7 +82,7 @@ function summaryRows(config: LabConfig): Row[] {
     ["Board", `${swatchName(CARTON_BOARD_COLORS, carton.boardColor)}, ${CARTON_FINISH_LABELS[carton.finish].toLowerCase()}`],
     ["Edges", CARTON_EDGE_LABELS[carton.edgeStyle]],
     ["Contents", Object.values(cartonCountText(carton.quantity, carton.blister)).join(" · ")],
-    ...textRows(carton.text),
+    ...textRows(carton.text, carton.layout, config.logo),
     ...tabletRows(config.tablet),
   ];
 }

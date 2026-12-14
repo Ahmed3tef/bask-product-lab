@@ -4,11 +4,10 @@ import { Tag, Type } from "lucide-react";
 import { useEffect } from "react";
 import { Accordion } from "@/shared/ui/Accordion";
 import { ReadOnlyField } from "@/shared/ui/ReadOnlyField";
-import { Segmented } from "@/shared/ui/Segmented";
 import { Select } from "@/shared/ui/Select";
 import { SwatchPicker } from "@/shared/ui/SwatchPicker";
 import { TextField } from "@/shared/ui/TextField";
-import { fontFamilyCss, TEXT_ALIGN_LABELS, TEXT_COLORS, TYPOGRAPHY_LABELS } from "../config/catalog";
+import { fontFamilyCss, TEXT_COLORS, TYPOGRAPHY_LABELS } from "../config/catalog";
 import type { ProductId } from "../config/product.schema";
 import type { ProductText } from "../config/text.schema";
 import { preloadArtworkFonts } from "../scene/fonts";
@@ -53,7 +52,7 @@ export function LabelSection({ product, quantity }: LabelSectionProps) {
   );
 }
 
-/** How it's printed: font family, alignment and the two text colors. */
+/** How it's printed: font family and the two text colors (alignment lives in the layout section). */
 export function TypographySection({ product }: { product: ProductId }) {
   const { text, update } = useProductText(product);
   // Every option previews in its own face, so fetch them all (once per page).
@@ -62,7 +61,7 @@ export function TypographySection({ product }: { product: ProductId }) {
     <Accordion
       title="Typography"
       icon={<Type className="size-4" />}
-      summary={`${TYPOGRAPHY_LABELS[text.typography]} · ${TEXT_ALIGN_LABELS[text.textAlign]}`}
+      summary={TYPOGRAPHY_LABELS[text.typography]}
     >
       <Select
         label="Font family"
@@ -70,12 +69,6 @@ export function TypographySection({ product }: { product: ProductId }) {
         options={options(TYPOGRAPHY_LABELS)}
         optionFont={fontFamilyCss}
         onChange={(typography) => update({ typography })}
-      />
-      <Segmented
-        legend="Alignment"
-        value={text.textAlign}
-        options={options(TEXT_ALIGN_LABELS)}
-        onChange={(textAlign) => update({ textAlign })}
       />
       <SwatchPicker legend="Main color" value={text.primaryColor} swatches={TEXT_COLORS} onChange={(primaryColor) => update({ primaryColor })} />
       <SwatchPicker

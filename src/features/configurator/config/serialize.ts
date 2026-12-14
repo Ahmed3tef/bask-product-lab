@@ -15,17 +15,12 @@ function migrateText(text: unknown): unknown {
   return { ...text, typography: V5_TYPOGRAPHY[text.typography] ?? text.typography };
 }
 
-/**
- * Upgrades a v5 config (saved before glass cap color, board color and the
- * six font families) to v6, filling the new fields with the v5 look: black
- * glass cap, white board, and the nearest font. Anything else passes through.
- */
-function migrate(input: unknown): unknown {
-  if (!isObject(input) || input.schemaVersion !== 5) return input;
-  const { bottle, carton } = input;
+/** v5 → v6: glass cap color, board color, six fonts. Fills in the v5 look: black cap, white board, nearest font. */
+function v5to6(c: Json): Json {
+  const { bottle, carton } = c;
   return {
-    ...input,
-    schemaVersion: DEFAULT_CONFIG.schemaVersion,
+    ...c,
+    schemaVersion: 6,
     bottle: isObject(bottle)
       ? { ...bottle, glass: bottle.glass ?? DEFAULT_CONFIG.bottle.glass, text: migrateText(bottle.text) }
       : bottle,
@@ -35,10 +30,46 @@ function migrate(input: unknown): unknown {
   };
 }
 
+/** v6 → v7: no logo yet, and the default layouts (which print exactly what v6 printed). */
+function v6to7(c: Json): Json {
+  const { bottle, carton } = c;
+  return {
+    ...c,
+    schemaVersion: 7,
+    logo: c.logo ?? null,
+    bottle: isObject(bottle) ? { ...bottle, layout: bottle.layout ?? DEFAULT_CONFIG.bottle.layout } : bottle,
+    carton: isObject(carton) ? { ...carton, layout: carton.layout ?? DEFAULT_CONFIG.carton.layout } : carton,
+  };
+}
+
+/** One step per older version; each fills only the fields its version added. */
+const UPGRADES: Record<number, (c: Json) => Json> = { 5: v5to6, 6: v6to7 };
+
+/** Upgrades older saved, shared or exported configs step by step. Anything else passes through to validation. */
+function migrate(input: unknown): unknown {
+  let config = input;
+  while (isObject(config) && typeof config.schemaVersion === "number" && UPGRADES[config.schemaVersion]) {
+    config = UPGRADES[config.schemaVersion](config);
+  }
+  return config;
+}
+
+export type ParseResult = { ok: true; config: LabConfig } | { ok: false; errors: string[] };
+
+/** Like parseLabConfig, but says what is wrong (for imported files). */
+export function parseLabConfigDetailed(input: unknown): ParseResult {
+  const result = labConfigSchema.safeParse(migrate(input));
+  if (result.success) return { ok: true, config: result.data };
+  return {
+    ok: false,
+    errors: result.error.issues.map((issue) => `${issue.path.join(".") || "file"}: ${issue.message}`),
+  };
+}
+
 /** Validates unknown input (storage, URL, file) against the schema, after upgrading older versions. Null if invalid. */
 export function parseLabConfig(input: unknown): LabConfig | null {
-  const result = labConfigSchema.safeParse(migrate(input));
-  return result.success ? result.data : null;
+  const result = parseLabConfigDetailed(input);
+  return result.ok ? result.config : null;
 }
 
 function toBase64Url(text: string): string {

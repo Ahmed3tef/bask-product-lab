@@ -5,9 +5,12 @@ import type { BufferGeometry } from "three";
 import { createNoiseTexture } from "@/shared/three/noiseTexture";
 import { useCanvasTexture } from "@/shared/three/useCanvasTexture";
 import { useDisposable } from "@/shared/three/useDisposable";
+import type { LabelLayout } from "../config/logo.schema";
 import type { BottleShape } from "../config/specs";
 import type { ProductText } from "../config/text.schema";
+import { useLogoBitmap } from "../logo/useLogoBitmap";
 import { useArtworkFont } from "../scene/fonts";
+import { useConfiguratorStore } from "../state/configuratorStore";
 import { createLabelMaterial } from "./bottleMaterials";
 import { labelSize } from "./bottleGeometry";
 import { drawBottleLabel, type PrintedText } from "./drawBottleLabel";
@@ -23,6 +26,7 @@ type BottleLabelProps = {
   /** Generated quantity line ("90 TABLETS" / "250 mL"). */
   quantity: string;
   paperColor: string;
+  layout: LabelLayout;
 };
 
 /**
@@ -31,7 +35,8 @@ type BottleLabelProps = {
  * or quantity change, or once when a newly chosen font has loaded (not when
  * it is merely selected, so a font switch paints once, in the right font).
  */
-export function BottleLabel({ shape, geometry, text, quantity, paperColor }: BottleLabelProps) {
+export function BottleLabel({ shape, geometry, text, quantity, paperColor, layout }: BottleLabelProps) {
+  const logo = useLogoBitmap(useConfiguratorStore((s) => s.logo?.dataUrl ?? null));
   const [{ width, height }] = useState(() => labelSize(shape));
   const font = useArtworkFont(text.typography);
   const { brandName, brandSubline, productName, highlight, description, primaryColor, accentColor, textAlign } = text;
@@ -48,8 +53,8 @@ export function BottleLabel({ shape, geometry, text, quantity, paperColor }: Bot
         family: font.family,
         boldWeight: font.bold,
         arcDegrees: shape.label.arcDegrees,
-      }),
-    [printed, quantity, paperColor, font, shape],
+      }, layout, logo),
+    [printed, quantity, paperColor, font, shape, layout, logo],
   );
   const map = useCanvasTexture(CANVAS_WIDTH, Math.round((CANVAS_WIDTH * height) / width), draw);
 

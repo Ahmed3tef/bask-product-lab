@@ -29,6 +29,8 @@ import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 import { ProductSummary } from "./ProductSummary";
 import { TabletsSection } from "./TabletsSection";
+import { DesignFileSection } from "./DesignFileSection";
+import { LayoutSection } from "./LayoutSection";
 import { LabelSection, TypographySection } from "./TextSection";
 
 function options<T extends string>(labels: Record<T, string>) {
@@ -37,7 +39,7 @@ function options<T extends string>(labels: Record<T, string>) {
 
 const icon = "size-4";
 
-/** Bottle: Structure → Materials → Contents → Tablets (if any) → Label → Typography. */
+/** Bottle: Structure → Materials → Contents → Tablets (if any) → Label → Logo & Layout → Typography. */
 function BottleControls() {
   const bottle = useConfiguratorStore((s) => s.bottle);
   const updateBottle = useConfiguratorStore((s) => s.updateBottle);
@@ -147,12 +149,13 @@ function BottleControls() {
       )}
 
       <LabelSection product="bottle" quantity={{ label: "Quantity", value: bottleQuantityText(bottle) }} />
+      <LayoutSection product="bottle" />
       <TypographySection product="bottle" />
     </>
   );
 }
 
-/** Box: Structure → Materials → Label → Typography → Tablet Design. */
+/** Box: Structure → Materials → Label → Logo & Front Layout → Typography → Tablet Design. */
 function BoxControls() {
   const carton = useConfiguratorStore((s) => s.carton);
   const updateCarton = useConfiguratorStore((s) => s.updateCarton);
@@ -231,6 +234,7 @@ function BoxControls() {
       </Accordion>
 
       <LabelSection product="carton" quantity={{ label: "Count", value: `${countText.count} · ${countText.detail}` }} />
+      <LayoutSection product="carton" />
       <TypographySection product="carton" />
 
       <TabletsSection
@@ -273,6 +277,7 @@ export function ConfigurationPanel() {
         <Accordion title="Summary" icon={<ListChecks className={icon} />} summary="Everything you've chosen, as text">
           <ProductSummary />
         </Accordion>
+        <DesignFileSection />
       </div>
     </div>
   );

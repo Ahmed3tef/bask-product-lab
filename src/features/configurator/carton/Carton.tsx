@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { createNoiseTexture } from "@/shared/three/noiseTexture";
 import { useDisposable } from "@/shared/three/useDisposable";
 import { BlisterPacks } from "../blister/BlisterPacks";
+import { useLogoBitmap } from "../logo/useLogoBitmap";
 import { useArtworkFont } from "../scene/fonts";
 import { cartonCountText } from "../config/quantityText";
 import { boardColor } from "../config/catalog";
@@ -49,6 +50,7 @@ export function Carton() {
   const tablet = useConfiguratorStore((s) => s.tablet);
   const { dimensions, edgeStyle, finish, text } = config;
   const font = useArtworkFont(text.typography);
+  const logo = useLogoBitmap(useConfiguratorStore((s) => s.logo?.dataUrl ?? null));
   const board = boardColor(config.boardColor);
 
   const dims = useMemo(() => cartonDims(dimensions, edgeStyle), [dimensions, edgeStyle]);
@@ -126,7 +128,13 @@ export function Carton() {
 
   return (
     <group name="Carton">
-      <FrontPanel shared={panel} geometry={geometry.frontBack} brailleMaterial={shared.plain} />
+      <FrontPanel
+        shared={panel}
+        geometry={geometry.frontBack}
+        brailleMaterial={shared.plain}
+        layout={config.layout}
+        logo={logo}
+      />
       <BackPanel shared={panel} geometry={geometry.frontBack} />
       <RightPanel shared={panel} geometry={geometry.sides} />
       <LeftPanel shared={panel} geometry={geometry.sides} />

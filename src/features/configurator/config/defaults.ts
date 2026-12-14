@@ -1,7 +1,27 @@
 import type { BottleConfig } from "./bottle.schema";
 import type { CartonConfig } from "./carton.schema";
+import type { LabelLayout } from "./logo.schema";
 import { SCHEMA_VERSION, type LabConfig } from "./product.schema";
 import type { TabletConfig } from "./tablet.schema";
+
+/**
+ * Default layouts print every text block. The logo's default spot is free
+ * space in each reference layout: the bottle's middle band (right of the
+ * left-aligned text) and the box's top-right corner.
+ */
+export const DEFAULT_BOTTLE_LAYOUT: LabelLayout = {
+  logo: { visible: true, size: 0.3, align: "right", position: 0.42 },
+  showBrand: true,
+  showProductName: true,
+  showDescription: true,
+};
+
+export const DEFAULT_CARTON_LAYOUT: LabelLayout = {
+  logo: { visible: true, size: 0.3, align: "right", position: 0 },
+  showBrand: true,
+  showProductName: true,
+  showDescription: true,
+};
 
 /**
  * Demo copy. "PureVita Health" is the fictional brand of the approved
@@ -28,6 +48,7 @@ export const DEFAULT_BOTTLE: BottleConfig = {
     typography: "inter",
     textAlign: "left",
   },
+  layout: DEFAULT_BOTTLE_LAYOUT,
 };
 
 /** The one tablet: white round tablets, as in the approved references. */
@@ -57,6 +78,7 @@ export const DEFAULT_CARTON: CartonConfig = {
     typography: "inter",
     textAlign: "left",
   },
+  layout: DEFAULT_CARTON_LAYOUT,
   blister: { rows: 2, columns: 5, foil: "silver" },
   // As on the reference: 30 tablets, 3 packs of 10.
   quantity: 30,
@@ -68,4 +90,5 @@ export const DEFAULT_CONFIG: LabConfig = {
   bottle: DEFAULT_BOTTLE,
   carton: DEFAULT_CARTON,
   tablet: DEFAULT_TABLET,
+  logo: null,
 };

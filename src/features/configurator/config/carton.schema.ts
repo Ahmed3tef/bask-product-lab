@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { blisterConfigSchema } from "./blister.schema";
 import { hexColorSchema } from "./common.schema";
+import { labelLayoutSchema } from "./logo.schema";
 import { productTextSchema } from "./text.schema";
 
 /** Outer box dimensions in millimetres (the reference is 82 × 120 × 50). */
@@ -29,6 +30,8 @@ export const cartonConfigSchema = z.object({
   boardColor: hexColorSchema,
   edgeStyle: cartonEdgeSchema,
   text: productTextSchema,
+  /** Front panel layout: logo placement and which text blocks print. */
+  layout: labelLayoutSchema,
   blister: blisterConfigSchema,
   /** Tablets in the box; fills whole blister packs. Drives the printed count. */
   quantity: z.number().int().min(1).max(120),

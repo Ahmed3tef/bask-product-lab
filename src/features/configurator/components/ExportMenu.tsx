@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadBlob } from "@/shared/utils/download";
 import { Download, LoaderCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/shared/ui/Button";
@@ -7,7 +8,7 @@ import { Segmented } from "@/shared/ui/Segmented";
 import { Switch } from "@/shared/ui/Switch";
 import { cx } from "@/shared/utils/cx";
 import type { ExportBackground } from "../scene/export/captureProductImage";
-import { downloadBlob } from "../scene/export/captureProductImage";
+
 import { getExporter, subscribeExporter } from "../scene/export/exportBridge";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useTargetView } from "../state/experienceStore";

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hexColorSchema } from "./common.schema";
+import { labelLayoutSchema } from "./logo.schema";
 import { productTextSchema } from "./text.schema";
 
 /** Glass: amber glass with a ribbed screw cap. Plastic: molded bottle. Both have configurable cap colors. */
@@ -28,6 +29,8 @@ export const bottleConfigSchema = z.object({
   /** Tablets in the bottle (when contents = tablets). Drives the printed count. */
   quantity: z.number().int().min(TABLET_QUANTITY.min).max(TABLET_QUANTITY.max),
   text: productTextSchema,
+  /** Label layout: logo placement and which text blocks print. */
+  layout: labelLayoutSchema,
 });
 
 export type BottleMaterial = z.infer<typeof bottleMaterialSchema>;
