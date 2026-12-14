@@ -1,6 +1,6 @@
 "use client";
 
-import { Droplets, ListChecks, Package, Palette, Ruler, Settings2 } from "lucide-react";
+import { Droplets, Package, Palette, Ruler, Settings2 } from "lucide-react";
 import { Accordion } from "@/shared/ui/Accordion";
 import { Button } from "@/shared/ui/Button";
 import { Segmented } from "@/shared/ui/Segmented";
@@ -27,10 +27,10 @@ import {
 import { bottleQuantityText, cartonCountText, cartonPackCount } from "../config/quantityText";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
-import { ProductSummary } from "./ProductSummary";
 import { TabletsSection } from "./TabletsSection";
 import { DesignFileSection } from "./DesignFileSection";
 import { LayoutSection } from "./LayoutSection";
+import { ShareButton } from "./ShareButton";
 import { LabelSection, TypographySection } from "./TextSection";
 
 function options<T extends string>(labels: Record<T, string>) {
@@ -267,6 +267,7 @@ export function ConfigurationPanel() {
           <h2 className="text-base font-semibold text-ink">Customize Your Product</h2>
           <p className="truncate text-xs text-muted">{VIEWS[activeProduct].label}</p>
         </div>
+        <ShareButton />
         <Button size="sm" variant="ghost" onClick={() => resetProduct(activeProduct)}>
           Reset
         </Button>
@@ -274,9 +275,6 @@ export function ConfigurationPanel() {
       <div className="px-5">
         {/* Keyed so each product's sections start in their default open state. */}
         {activeProduct === "bottle" ? <BottleControls key="bottle" /> : <BoxControls key="carton" />}
-        <Accordion title="Summary" icon={<ListChecks className={icon} />} summary="Everything you've chosen, as text">
-          <ProductSummary />
-        </Accordion>
         <DesignFileSection />
       </div>
     </div>

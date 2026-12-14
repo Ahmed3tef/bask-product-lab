@@ -1,7 +1,7 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { InstancedMesh, Matrix4, Quaternion, SphereGeometry, Vector3, type Material } from "three";
 import { CARTON_SPECS, CARTON_UNITS_PER_MM } from "../config/specs";
 import { dotOffset } from "./braille";
@@ -64,6 +64,13 @@ export function BrailleDots({ block, dims, material }: { block: BrailleBlock; di
     writeDots(mesh.current, block, dims);
     invalidate();
   }, [block, dims, invalidate]);
+
+  // dispose={null} keeps the shared dome geometry and material; the mesh's own
+  // instance buffer is freed here when the carton unmounts.
+  useEffect(() => {
+    const instanced = mesh.current;
+    return () => void instanced?.dispose();
+  }, []);
 
   return <instancedMesh ref={mesh} name="BrailleDots" args={[domeGeometry, material, MAX_DOTS]} dispose={null} />;
 }

@@ -99,9 +99,42 @@ export function decodeLabConfig(encoded: string): LabConfig | null {
   }
 }
 
+/*
+ * Share links carry the whole configuration in the URL fragment (#config=…),
+ * which browsers never send to a server: no backend, nothing stored.
+ * A design without a logo is ~3–4 KB of URL. The logo (up to 512 KB) is
+ * left out: links that long break in chat apps and mail clients. The sender
+ * is told, and Design File (JSON) export carries the logo instead.
+ */
 export const SHARE_HASH_KEY = "config";
 
-export function readConfigFromHash(hash: string): LabConfig | null {
+/** Longest #config value accepted when opening a link (a logo-free design is ~4K). */
+export const SHARE_HASH_MAX_CHARS = 32 * 1024;
+
+export type ShareLink = {
+  url: string;
+  /** True when the design has a logo that the link leaves out. */
+  omittedLogo: boolean;
+};
+
+/** A link to `base` (origin + path) that opens this design. */
+export function buildShareUrl(config: LabConfig, base: string): ShareLink {
+  const shared: LabConfig = { ...config, logo: null };
+  const url = new URL(base);
+  url.hash = `${SHARE_HASH_KEY}=${encodeLabConfig(shared)}`;
+  return { url: url.toString(), omittedLogo: config.logo !== null };
+}
+
+export type SharedConfig =
+  | { status: "none" }
+  | { status: "invalid"; reason: "too-long" | "malformed" }
+  | { status: "ok"; config: LabConfig };
+
+/** Reads a share link's fragment: no link, a valid design, or why it can't be used. */
+export function readSharedConfig(hash: string): SharedConfig {
   const value = new URLSearchParams(hash.replace(/^#/, "")).get(SHARE_HASH_KEY);
-  return value ? decodeLabConfig(value) : null;
+  if (value === null) return { status: "none" };
+  if (value.length > SHARE_HASH_MAX_CHARS) return { status: "invalid", reason: "too-long" };
+  const config = decodeLabConfig(value);
+  return config ? { status: "ok", config } : { status: "invalid", reason: "malformed" };
 }

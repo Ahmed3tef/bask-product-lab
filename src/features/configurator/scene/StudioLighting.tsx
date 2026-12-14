@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { VIEWS, viewFrame } from "../config/catalog";
 import { STUDIO } from "../config/specs";
 import { BakedContactShadows } from "./BakedContactShadows";
@@ -14,6 +14,25 @@ const L = STUDIO.lights;
 const E = STUDIO.environment;
 const S = STUDIO.shadows;
 const AIM: [number, number, number] = [0, 0.5, 0];
+
+/**
+ * Counts WebGL context restorations. A lost context loses everything the GPU
+ * held. three.js re-uploads geometry, materials and textures from their
+ * sources by itself, but baked render targets (the environment cube map and
+ * the contact shadows) have no source: they must be rendered again, which
+ * keying on this counter does.
+ */
+function useContextRestores(): number {
+  const gl = useThree((s) => s.gl);
+  const [restores, setRestores] = useState(0);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onRestored = () => setRestores((n) => n + 1);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    return () => canvas.removeEventListener("webglcontextrestored", onRestored);
+  }, [gl]);
+  return restores;
+}
 
 /**
  * Studio reflections, baked once into a 256 px cube map (no HDR download):
@@ -51,7 +70,7 @@ const SHADOW_FADE = 0.25;
  * and only once the stage has settled (slide and orientation finished).
  * While the product moves they fade out; after the re-bake they fade back in.
  */
-function StudioShadows() {
+function StudioShadows({ restores }: { restores: number }) {
   const stage = useExperienceStore((s) => s.stage);
   const orientation = useExperienceStore((s) => s.orientation);
   const invalidate = useThree((s) => s.invalidate);
@@ -69,7 +88,7 @@ function StudioShadows() {
   });
   // The bake key only advances once settled, so nothing re-bakes mid-motion
   // (when a second product could be in the shot).
-  const settledKey = `${stage.view}:${shapeKey}:${canLieFlat(stage.view) ? orientation : "upright"}`;
+  const settledKey = `${stage.view}:${shapeKey}:${canLieFlat(stage.view) ? orientation : "upright"}:${restores}`;
   const [baked, setBaked] = useState({ key: settledKey, view: stage.view });
   if (stage.settled && baked.key !== settledKey) setBaked({ key: settledKey, view: stage.view });
   const bakeKey = baked.key;
@@ -123,14 +142,16 @@ function StudioShadows() {
  * ground the product. No shadow maps, no post-processing.
  */
 export function StudioLighting() {
+  const restores = useContextRestores();
   return (
     <>
       <hemisphereLight args={[L.ambient.sky, L.ambient.ground, L.ambient.intensity]} />
       <directionalLight position={[...L.key.position]} intensity={L.key.intensity} color={L.key.color} />
       <directionalLight position={[...L.fill.position]} intensity={L.fill.intensity} color={L.fill.color} />
       <directionalLight position={[...L.rim.position]} intensity={L.rim.intensity} color={L.rim.color} />
-      <StudioEnvironment />
-      <StudioShadows />
+      {/* Re-baked after a lost WebGL context is restored (see useContextRestores). */}
+      <StudioEnvironment key={restores} />
+      <StudioShadows restores={restores} />
     </>
   );
 }

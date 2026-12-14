@@ -19,7 +19,6 @@
 /* Inline: these point at next/font variables set on <html>. */
 @theme inline {
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {

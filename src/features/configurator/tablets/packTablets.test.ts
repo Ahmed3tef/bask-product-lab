@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import type { TabletShape } from "../config/tablet.schema.ts";
+import { describe, test } from "vitest";
+import type { TabletShape } from "../config/tablet.schema";
 import {
   coreDistance,
   minRadius,
@@ -12,11 +12,11 @@ import {
   type Cavity,
   type PackSpec,
   type TabletPlacement,
-} from "./packTablets.ts";
-import { tabletFootprint } from "./tabletModel.ts";
+} from "./packTablets";
+import { tabletFootprint } from "./tabletModel";
 
 /*
- * Run with `npm test` (Node's built-in runner, TypeScript stripped natively).
+ * Run with `npm test` (Vitest).
  * Units are bottle units, as in the app: 1 unit = 100 mm.
  */
 

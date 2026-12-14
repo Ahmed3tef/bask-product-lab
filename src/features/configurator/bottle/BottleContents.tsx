@@ -108,6 +108,14 @@ export function BottleContents({ shape, tablet, quantity }: BottleContentsProps)
     invalidate();
   }, [placements, scale, thicknessRatio, geometry, invalidate]);
 
+  // The InstancedMesh owns its instance-matrix GPU buffer, freed only by dispose();
+  // R3F skips that here (dispose={null}: the geometry and material are shared),
+  // so the mesh being replaced (new geometry) or unmounted is disposed here.
+  useEffect(() => {
+    const instanced = mesh.current;
+    return () => void instanced?.dispose();
+  }, [geometry]);
+
   useEffect(() => {
     setTabletFill({ shown: placements.length, requested: quantity, capacity: result.capacity, capped: result.capped });
   }, [placements.length, quantity, result, setTabletFill]);

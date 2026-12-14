@@ -158,6 +158,23 @@ export function BlisterPacks({ dims, tablet, blister, quantity }: BlisterPacksPr
     invalidate();
   }, [layout, packs, inner, tabletRes.geometry, cavityGeometry, invalidate]);
 
+  // Instanced meshes own GPU buffers for their instance matrices, freed only by
+  // InstancedMesh.dispose(). With dispose={null} (geometry and materials are
+  // shared) R3F never calls it, so each replaced or unmounted mesh is disposed
+  // here; this frees the instance buffers and nothing shared.
+  useEffect(() => {
+    const cards = meshes.current.cards;
+    return () => void cards?.dispose();
+  }, []);
+  useEffect(() => {
+    const tablets = meshes.current.tablets;
+    return () => void tablets?.dispose();
+  }, [tabletRes.geometry]);
+  useEffect(() => {
+    const cavities = meshes.current.cavities;
+    return () => void cavities?.dispose();
+  }, [cavityGeometry]);
+
   useEffect(() => {
     setCartonFill({ packs, needed, fits: layout.fits });
   }, [packs, needed, layout.fits, setCartonFill]);
