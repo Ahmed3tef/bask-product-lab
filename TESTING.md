@@ -1,9 +1,18 @@
 # Testing
 
-## Automated (`npm test`)
+## Commands
 
-Vitest, in Node (no browser, no WebGL). Test files sit next to the code
-they cover (`*.test.ts`).
+```bash
+npm test         # Vitest suite, run once
+npm run lint     # ESLint
+npm run build    # production build, including type checking
+```
+
+## Automated tests
+
+180 tests in 9 files, run by Vitest in Node (no browser, no WebGL). Test
+files sit next to the code they cover (`*.test.ts`); paths below are
+relative to `src/features/configurator/` unless they start with `shared/`.
 
 | Area | File | What it checks |
 | --- | --- | --- |
@@ -14,14 +23,26 @@ they cover (`*.test.ts`).
 | Tablet packing | `tablets/packTablets.test.ts` | No overlaps (exact and sampled), nothing through the wall, floor or top, valid layers, capacity |
 | Geometry | `bottle/bottleGeometry.test.ts`, `carton/cartonGeometry.test.ts`, `tablets/TabletGeometry.test.ts`, `shared/three/geometry.test.ts` | Every builder: finite positions, unit normals, valid indices and groups, bounding box and sphere; dimensions match the specs (radii, heights, label arc, cap and rib band, board thickness, tablet proportions, score grooves) |
 
-These tests prove the data and the geometry are well-formed and sized as
-specified. They do **not** prove that anything looks right: shading,
-materials, label legibility, transparency and camera framing need eyes.
+### What they verify
+
+Geometry and data correctness: designs are validated, upgraded and encoded
+correctly, the stores reject bad input, tablets never overlap or pass
+through the bottle, and every geometry builder produces well-formed buffers
+at the specified dimensions.
+
+### What they don't verify
+
+Visual rendering quality. Nothing renders in the tests, and there is no
+visual regression testing, so shading, materials, label legibility,
+transparency, fonts in the 3D artwork, camera framing, transitions, PNG
+export and the HTML interface are checked by hand (below). React components
+and WebGL context loss are not covered by automated tests.
 
 ## Manual visual checks
 
-Run `npm run dev`, open http://localhost:3000, and check at desktop width
-(≥ 1280 px) and at a phone width (390 px).
+Run `npm run dev` (or `npm run build` then `npm start`), open
+http://localhost:3000, and check at desktop width (≥ 1280 px) and at a phone
+width (390 px).
 
 1. **Bottle, all four combinations.** Glass + Liquid, Glass + Tablets,
    Plastic + Liquid, Plastic + Tablets. Orbit all the way around: the cap
@@ -50,3 +71,8 @@ Run `npm run dev`, open http://localhost:3000, and check at desktop width
    and sharp.
 10. **Reduced motion.** With the OS setting on, switching and Lay Flat are
     instant and auto-rotate is disabled.
+11. **Persistence and design files.** Reload the page: the design is
+    restored. Export a design file, change the design, import the file and
+    confirm: the exported design returns, logo included.
+12. **No WebGL.** In a browser with WebGL unavailable, the stage shows a
+    message and a text summary of the design, and the panel still works.
