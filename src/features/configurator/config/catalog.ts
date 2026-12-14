@@ -19,6 +19,8 @@ export type CameraPreset = {
 
 export type ViewDefinition = {
   id: ViewId;
+  /** Presets for a product lying on its back (front panel up): views from above. */
+  lyingPresets?: Record<CameraPresetId, CameraPreset>;
   label: string;
   description: string;
   /** Orbit pivot, in the view's normalized space. */
@@ -62,6 +64,13 @@ export const VIEWS: Record<ViewId, ViewDefinition> = {
       front: { azimuth: 0, elevation: 8, distance: 2.95 },
       side: { azimuth: 32, elevation: 16, distance: 2.95 },
       back: { azimuth: 180, elevation: 8, distance: 2.95 },
+    },
+    // Lying on its back: Front looks down onto the front panel (text upright),
+    // Side is a high three-quarter view, Back looks from behind at the top end.
+    lyingPresets: {
+      front: { azimuth: 0, elevation: 62, distance: 2.95 },
+      side: { azimuth: 32, elevation: 42, distance: 2.95 },
+      back: { azimuth: 180, elevation: 30, distance: 2.95 },
     },
     orbit: { minDistance: 1.6, maxDistance: 5, maxPolarAngle: 100 * DEG },
     shadow: { scale: 2.2, far: 1.2 },

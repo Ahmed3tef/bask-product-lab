@@ -28,6 +28,8 @@ type BakedContactShadowsProps = {
   resolution: number;
   color: string;
   position?: [number, number, number];
+  /** Optional 0–1 multiplier on the opacity, read every frame (for fading in and out). */
+  fade?: { readonly current: number };
 };
 
 type ShadowResources = {
@@ -50,6 +52,10 @@ function configureShadow(res: ShadowResources, scale: number, far: number, opaci
   cam.near = 0;
   cam.far = far;
   cam.updateProjectionMatrix();
+  res.display.opacity = opacity;
+}
+
+function setOpacity(res: ShadowResources, opacity: number) {
   res.display.opacity = opacity;
 }
 
@@ -104,6 +110,7 @@ export function BakedContactShadows({
   resolution,
   color,
   position,
+  fade,
 }: BakedContactShadowsProps) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -162,6 +169,7 @@ export function BakedContactShadows({
   }, [bakeKey, scale, far, blur, opacity, res, plane, invalidate]);
 
   useFrame(() => {
+    if (fade) setOpacity(res, opacity * fade.current);
     const decal = group.current;
     if (!needsBake.current || !decal) return;
     needsBake.current = false;

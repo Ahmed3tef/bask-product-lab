@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { CameraPresetId } from "../config/catalog";
 import type { ViewId } from "../config/product.schema";
+import type { Orientation } from "../scene/orientation";
 import { hasTablets, useConfiguratorStore } from "./configuratorStore";
 
 export type ViewerStatus = "loading" | "ready" | "context-lost" | "error";
@@ -40,11 +41,17 @@ type ExperienceState = {
   tabletFocus: boolean;
   /** Blister packs shown vs. needed, and whether the cavity grid fits the card. Null off the box. */
   cartonFill: { packs: number; needed: number; fits: boolean } | null;
+  /**
+   * Upright, or lying on its side. How the product is presented, not what
+   * it is, so it isn't saved with the configuration. The tablet view ignores it.
+   */
+  orientation: Orientation;
   /** "Show tablet": the stage shows the tablet on its own instead of the product. */
   showTablet: boolean;
   /**
-   * What the stage has actually finished transitioning to. Shadows bake only
-   * once the incoming object has settled at full size.
+   * What the stage is transitioning to, and whether it has arrived (slide
+   * and orientation finished). Shadows fade out while unsettled and re-bake
+   * once the product has settled in place.
    */
   stage: { view: ViewId; settled: boolean };
 
@@ -53,6 +60,7 @@ type ExperienceState = {
   setTabletFocus: (on: boolean) => void;
   setCartonFill: (fill: { packs: number; needed: number; fits: boolean } | null) => void;
   setShowTablet: (on: boolean) => void;
+  setOrientation: (orientation: Orientation) => void;
   setStage: (stage: { view: ViewId; settled: boolean }) => void;
   requestCamera: (preset: CameraPresetId) => void;
   setInteracting: (on: boolean) => void;
@@ -74,6 +82,7 @@ export const useExperienceStore = create<ExperienceState>()((set) => ({
   tabletFocus: false,
   cartonFill: null,
   showTablet: false,
+  orientation: "upright",
   stage: { view: "bottle", settled: false },
 
   setAutoRotate: (autoRotate) => set({ autoRotate }),
@@ -81,6 +90,7 @@ export const useExperienceStore = create<ExperienceState>()((set) => ({
   setTabletFocus: (tabletFocus) => set({ tabletFocus }),
   setCartonFill: (cartonFill) => set({ cartonFill }),
   setShowTablet: (showTablet) => set({ showTablet }),
+  setOrientation: (orientation) => set({ orientation }),
   setStage: (stage) => set({ stage }),
   requestCamera: (preset) =>
     set((s) => ({ cameraRequest: { preset, nonce: s.cameraRequest.nonce + 1 } })),

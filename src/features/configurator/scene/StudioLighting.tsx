@@ -1,9 +1,12 @@
 "use client";
 
 import { Environment, Lightformer } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useRef, useState } from "react";
 import { VIEWS, viewFrame } from "../config/catalog";
 import { STUDIO } from "../config/specs";
 import { BakedContactShadows } from "./BakedContactShadows";
+import { canLieFlat } from "./orientation";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 
@@ -38,15 +41,20 @@ function StudioEnvironment() {
   );
 }
 
+/** Seconds for the shadows to fade out when the product starts moving, and back in once it rests. */
+const SHADOW_FADE = 0.25;
+
 /**
  * Two baked contact-shadow layers, like a real tabletop shot: a tight, dark
  * occlusion line where the product touches the floor, and a wide, soft
  * penumbra from the large key. Re-baked only when the silhouette can change,
- * and only once a stage transition has settled (no shadow of a half-size object).
+ * and only once the stage has settled (slide and orientation finished).
+ * While the product moves they fade out; after the re-bake they fade back in.
  */
 function StudioShadows() {
   const stage = useExperienceStore((s) => s.stage);
-  const frameScale = useConfiguratorStore((s) => viewFrame(s, stage.view).scale);
+  const orientation = useExperienceStore((s) => s.orientation);
+  const invalidate = useThree((s) => s.invalidate);
   // Only what changes this view's silhouette triggers a re-bake: tablets
   // inside a bottle or box don't, box sizes are bucketed to 5 mm.
   const shapeKey = useConfiguratorStore((s) => {
@@ -59,15 +67,30 @@ function StudioShadows() {
     const bucket = (mm: number) => Math.round(mm / 5);
     return `${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}:${s.carton.edgeStyle}`;
   });
-  // Stays mounted (GPU resources are reused); hidden while a transition runs,
-  // re-baked once the new object has settled at full size.
-  const bakeKey = `${stage.view}:${shapeKey}:${stage.settled}`;
-  const { shadow } = VIEWS[stage.view];
+  // The bake key only advances once settled, so nothing re-bakes mid-motion
+  // (when a second product could be in the shot).
+  const settledKey = `${stage.view}:${shapeKey}:${canLieFlat(stage.view) ? orientation : "upright"}`;
+  const [baked, setBaked] = useState({ key: settledKey, view: stage.view });
+  if (stage.settled && baked.key !== settledKey) setBaked({ key: settledKey, view: stage.view });
+  const bakeKey = baked.key;
+  // Size the shadow area for what was baked, so it doesn't re-bake mid-motion either.
+  const frameScale = useConfiguratorStore((s) => viewFrame(s, baked.view).scale);
+
+  const fade = useRef(stage.settled ? 1 : 0);
+  useFrame((_, delta) => {
+    const goal = stage.settled && bakeKey === settledKey ? 1 : 0;
+    if (fade.current === goal) return;
+    const step = Math.min(delta, 0.05) / SHADOW_FADE;
+    fade.current = goal > fade.current ? Math.min(1, fade.current + step) : Math.max(0, fade.current - step);
+    invalidate();
+  });
+
+  const { shadow } = VIEWS[baked.view];
   const scale = shadow.scale * frameScale;
   const far = shadow.far * frameScale;
 
   return (
-    <group name="StudioShadows" visible={stage.settled}>
+    <group name="StudioShadows">
       <BakedContactShadows
         bakeKey={bakeKey}
         position={[0, 0.0006, 0]}
@@ -77,6 +100,7 @@ function StudioShadows() {
         opacity={S.contact.opacity}
         resolution={512}
         color={S.color}
+        fade={fade}
       />
       <BakedContactShadows
         bakeKey={bakeKey}
@@ -87,6 +111,7 @@ function StudioShadows() {
         opacity={shadow.softOpacity ?? S.soft.opacity}
         resolution={256}
         color={S.color}
+        fade={fade}
       />
     </group>
   );

@@ -1,11 +1,20 @@
 "use client";
 
-import { Box, FlipHorizontal2, RefreshCw, RotateCcw, Square, type LucideIcon } from "lucide-react";
+import {
+  Box,
+  FlipHorizontal2,
+  RectangleHorizontal,
+  RectangleVertical,
+  RefreshCw,
+  RotateCcw,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 
 import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
 import { cx } from "@/shared/utils/cx";
 import { CAMERA_PRESET_LABELS, type CameraPresetId } from "../config/catalog";
-import { useExperienceStore } from "../state/experienceStore";
+import { useExperienceStore, useTargetView } from "../state/experienceStore";
 import { ExportMenu } from "./ExportMenu";
 
 /** Each view gets an icon that says what it does: a flat face, a cube at three-quarters, a flip. */
@@ -56,8 +65,13 @@ function ToolButton({
   );
 }
 
-/** View controls: auto-rotate, reset, and the three camera views. */
+/** View controls: auto-rotate, reset, orientation, and the three camera views. */
 export function ViewerToolbar() {
+  const orientation = useExperienceStore((s) => s.orientation);
+  const setOrientation = useExperienceStore((s) => s.setOrientation);
+  // Only the box lies flat; the bottle always stands.
+  const boxView = useTargetView() === "carton";
+  const lying = orientation === "horizontal";
   const autoRotate = useExperienceStore((s) => s.autoRotate);
   const setAutoRotate = useExperienceStore((s) => s.setAutoRotate);
   const requestCamera = useExperienceStore((s) => s.requestCamera);
@@ -76,6 +90,16 @@ export function ViewerToolbar() {
       </ToolButton>
       <ToolButton icon={RotateCcw} onClick={() => requestCamera("side")}>
         Reset
+      </ToolButton>
+      {/* A toggle: pressed = lying on its side. The icon shows the pose a press switches to. */}
+      <ToolButton
+        icon={lying ? RectangleVertical : RectangleHorizontal}
+        pressed={lying && boxView}
+        disabled={!boxView}
+        title={!boxView ? "Only the medicine box can lie flat" : lying ? "Stand the box upright" : "Lay the box on its back"}
+        onClick={() => setOrientation(lying ? "upright" : "horizontal")}
+      >
+        Lay Flat
       </ToolButton>
       <span aria-hidden className="mx-1 h-5 w-px bg-line" />
       {PRESETS.map((preset) => (

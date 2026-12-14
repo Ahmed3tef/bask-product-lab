@@ -1,7 +1,7 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 
 export type CanvasDraw = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
@@ -45,7 +45,10 @@ export function useCanvasTexture(width: number, height: number, draw: CanvasDraw
     return tex;
   }, [width, height, gl]);
 
-  useEffect(() => {
+  // Painted in a layout effect: before the frame that first shows the texture.
+  // A passive effect ran after that frame, so a newly mounted product was drawn
+  // once with its blank canvas — all-zero pixels, i.e. black artwork.
+  useLayoutEffect(() => {
     let cancelled = false;
     const paint = () => {
       if (!cancelled && repaint(texture, draw)) invalidate();
