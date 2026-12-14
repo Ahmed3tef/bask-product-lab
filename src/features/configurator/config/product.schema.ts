@@ -8,8 +8,9 @@ import { tabletConfigSchema } from "./tablet.schema";
  * v3: carton dimensions, edge style, typography, alignment, description.
  * v4: tablet length/width/thickness/roughness; carton quantity (count text is generated).
  * v5: two products; bottle material × contents; one shared tablet; shared text model.
+ * v6: glass cap color, carton board color, six font families (v5 still loads: see migrate).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** The two products the user configures. "carton" is shown as "Medicine box". */
 export const productIdSchema = z.enum(["bottle", "carton"]);

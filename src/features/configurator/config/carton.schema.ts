@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { blisterConfigSchema } from "./blister.schema";
+import { hexColorSchema } from "./common.schema";
 import { productTextSchema } from "./text.schema";
 
 /** Outer box dimensions in millimetres (the reference is 82 × 120 × 50). */
@@ -24,6 +25,8 @@ export const cartonConfigSchema = z.object({
     depth: z.number().min(CARTON_DIMENSIONS_MM.depth.min).max(CARTON_DIMENSIONS_MM.depth.max),
   }),
   finish: cartonFinishSchema,
+  /** Printed face of the board (see CARTON_BOARD_COLORS for its inner side and cut edge). */
+  boardColor: hexColorSchema,
   edgeStyle: cartonEdgeSchema,
   text: productTextSchema,
   blister: blisterConfigSchema,

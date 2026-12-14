@@ -19,7 +19,9 @@ function repaint(texture: CanvasTexture, draw: CanvasDraw): boolean {
 /**
  * One canvas and one CanvasTexture per size. `draw` (memoize it with
  * useCallback) repaints the same canvas in place whenever it changes, and
- * once more after web fonts finish loading. A new size (e.g. a resized
+ * only then. Fonts are the caller's job: a canvas draws with whatever has
+ * loaded, so draw only with fonts that have (see useArtworkFont), and
+ * change `draw` when they do. A new size (e.g. a resized
  * carton panel) allocates a new texture and disposes the old one; callers
  * should quantize sizes so small changes reuse the texture.
  */
@@ -49,10 +51,6 @@ export function useCanvasTexture(width: number, height: number, draw: CanvasDraw
       if (!cancelled && repaint(texture, draw)) invalidate();
     };
     paint();
-    // Repaint once the web fonts arrive, only if they are still loading:
-    // `fonts.ready` also resolves when they are already loaded, which used to
-    // paint every edit twice.
-    if (document.fonts.status !== "loaded") void document.fonts.ready.then(paint);
     return () => {
       cancelled = true;
     };

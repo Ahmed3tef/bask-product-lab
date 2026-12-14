@@ -1,5 +1,7 @@
 "use client";
 
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import { useDisposable } from "@/shared/three/useDisposable";
 import { bottleQuantityText } from "../config/quantityText";
 import { LIQUID_BOTTLE } from "../config/specs";
@@ -17,16 +19,19 @@ import {
   createLabelGeometry,
   createLiquidGeometry,
 } from "./bottleGeometry";
-import { createAmberGlassMaterial, createCapMaterial, createLiquidMaterial } from "./bottleMaterials";
+import { createAmberGlassMaterial, createCapMaterial, createLiquidMaterial, setMaterialColor } from "./bottleMaterials";
 import { LiquidContent } from "./LiquidContent";
 
 /**
- * Amber glass bottle with a black screw cap. Holds a liquid or loose
+ * Amber glass bottle with a ribbed screw cap. Holds a liquid or loose
  * tablets; the clear glass shows either, tinted amber. Geometry and
- * materials are built once per mount and shared between parts.
+ * materials are built once per mount and shared between parts; the cap
+ * color updates its material in place.
  */
 export function GlassBottle() {
+  const invalidate = useThree((s) => s.invalidate);
   const bottle = useConfiguratorStore((s) => s.bottle);
+  const capColor = bottle.glass.capColor;
   const tablet = useConfiguratorStore((s) => s.tablet);
 
   const r = useDisposable(() => ({
@@ -38,8 +43,13 @@ export function GlassBottle() {
     labelGeometry: createLabelGeometry(LIQUID_BOTTLE),
     glassMaterial: createAmberGlassMaterial(),
     liquidMaterial: createLiquidMaterial(),
-    capMaterial: createCapMaterial(LIQUID_BOTTLE.colors.cap),
+    capMaterial: createCapMaterial(capColor),
   }));
+
+  useEffect(() => {
+    setMaterialColor(r.capMaterial, capColor);
+    invalidate();
+  }, [r, capColor, invalidate]);
 
   return (
     <group name="GlassBottle">

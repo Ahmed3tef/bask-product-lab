@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { hexColorSchema, labelTextSchema } from "./common.schema";
 
-export const typographySchema = z.enum(["sans", "serif", "mono"]);
+/** Font families for printed text (loaded with next/font, see FONT_FAMILIES). */
+export const typographySchema = z.enum(["inter", "manrope", "dm-sans", "lora", "playfair-display", "space-grotesk"]);
 export const textAlignSchema = z.enum(["left", "center"]);
 
 /**

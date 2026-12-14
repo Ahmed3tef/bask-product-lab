@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hexColorSchema } from "./common.schema";
 import { productTextSchema } from "./text.schema";
 
-/** Glass: amber glass with a black screw cap. Plastic: molded bottle, configurable colors. */
+/** Glass: amber glass with a ribbed screw cap. Plastic: molded bottle. Both have configurable cap colors. */
 export const bottleMaterialSchema = z.enum(["glass", "plastic"]);
 /** What the bottle holds. Either material can hold either. */
 export const bottleContentsSchema = z.enum(["liquid", "tablets"]);
@@ -14,6 +14,10 @@ export const TABLET_QUANTITY = { min: 10, max: 150, step: 10 } as const;
 export const bottleConfigSchema = z.object({
   material: bottleMaterialSchema,
   contents: bottleContentsSchema,
+  /** Glass-only appearance: the amber glass is fixed, the cap color is not. */
+  glass: z.object({
+    capColor: hexColorSchema,
+  }),
   /** Plastic-only appearance. */
   plastic: z.object({
     finish: plasticFinishSchema,

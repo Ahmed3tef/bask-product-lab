@@ -1,5 +1,4 @@
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, type Texture } from "three";
-import { LIQUID_BOTTLE } from "../config/specs";
 
 /*
  * PBR notes
@@ -51,8 +50,11 @@ export function createLiquidMaterial(): MeshPhysicalMaterial {
   });
 }
 
-/** Molded polypropylene cap: satin black. Off-black keeps the ribs readable. */
-export function createCapMaterial(color: string = LIQUID_BOTTLE.colors.cap): MeshStandardMaterial {
+/**
+ * Molded polypropylene cap, satin. Recolored in place (setMaterialColor);
+ * the palettes avoid pure black and pure white so the ribs stay readable.
+ */
+export function createCapMaterial(color: string): MeshStandardMaterial {
   return new MeshStandardMaterial({
     color: new Color(color),
     metalness: 0,

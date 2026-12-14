@@ -11,7 +11,8 @@ import type { ProductText } from "../config/text.schema";
 
 type ConfiguratorActions = {
   setActiveProduct: (id: ProductId) => void;
-  updateBottle: (patch: Partial<Omit<BottleConfig, "plastic" | "text">>) => void;
+  updateBottle: (patch: Partial<Omit<BottleConfig, "glass" | "plastic" | "text">>) => void;
+  updateBottleGlass: (patch: Partial<BottleConfig["glass"]>) => void;
   updateBottlePlastic: (patch: Partial<BottleConfig["plastic"]>) => void;
   updateCarton: (patch: Partial<Omit<CartonConfig, "text" | "blister">>) => void;
   updateCartonBlister: (patch: Partial<BlisterConfig>) => void;
@@ -43,6 +44,9 @@ export const useConfiguratorStore = create<ConfiguratorState>()(
       setActiveProduct: (activeProduct) => set({ activeProduct }),
 
       updateBottle: (patch) => set((s) => ({ bottle: { ...s.bottle, ...patch } })),
+
+      updateBottleGlass: (patch) =>
+        set((s) => ({ bottle: { ...s.bottle, glass: { ...s.bottle.glass, ...patch } } })),
 
       updateBottlePlastic: (patch) =>
         set((s) => ({ bottle: { ...s.bottle, plastic: { ...s.bottle.plastic, ...patch } } })),

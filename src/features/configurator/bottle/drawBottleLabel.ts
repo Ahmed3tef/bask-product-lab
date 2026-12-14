@@ -1,5 +1,7 @@
 import type { ProductText } from "../config/text.schema";
 
+export type PrintedText = Omit<ProductText, "typography">;
+
 export type LabelStyle = {
   paper: string;
   rule: string;
@@ -40,7 +42,8 @@ export function drawBottleLabel(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  text: ProductText,
+  /** The copy and colors; the font comes in through `style`. */
+  text: PrintedText,
   quantity: string,
   style: LabelStyle,
 ) {

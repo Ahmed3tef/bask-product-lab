@@ -5,12 +5,16 @@ import { cx } from "@/shared/utils/cx";
 import {
   BOTTLE_CONTENTS_LABELS,
   BOTTLE_MATERIAL_LABELS,
+  CAP_COLORS,
+  CARTON_BOARD_COLORS,
   CARTON_EDGE_LABELS,
   CARTON_FINISH_LABELS,
+  GLASS_CAP_COLORS,
   PLASTIC_FINISH_LABELS,
   SCORE_LINE_LABELS,
   TABLET_SHAPE_LABELS,
   TEXT_ALIGN_LABELS,
+  swatchName,
   TYPOGRAPHY_LABELS,
   VIEWS,
 } from "../config/catalog";
@@ -58,6 +62,12 @@ function summaryRows(config: LabConfig): Row[] {
           ? `${BOTTLE_MATERIAL_LABELS.plastic}, ${PLASTIC_FINISH_LABELS[bottle.plastic.finish].toLowerCase()}`
           : "Amber glass",
       ],
+      [
+        "Cap",
+        bottle.material === "plastic"
+          ? swatchName(CAP_COLORS, bottle.plastic.capColor)
+          : swatchName(GLASS_CAP_COLORS, bottle.glass.capColor),
+      ],
       ["Medicine", BOTTLE_CONTENTS_LABELS[bottle.contents]],
       ["Quantity", bottleQuantityText(bottle)],
       ...textRows(bottle.text),
@@ -67,7 +77,8 @@ function summaryRows(config: LabConfig): Row[] {
   const { carton } = config;
   return [
     ["Dimensions", `${carton.dimensions.width} × ${carton.dimensions.height} × ${carton.dimensions.depth} mm`],
-    ["Finish", `${CARTON_FINISH_LABELS[carton.finish]}, ${CARTON_EDGE_LABELS[carton.edgeStyle].toLowerCase()} edges`],
+    ["Board", `${swatchName(CARTON_BOARD_COLORS, carton.boardColor)}, ${CARTON_FINISH_LABELS[carton.finish].toLowerCase()}`],
+    ["Edges", CARTON_EDGE_LABELS[carton.edgeStyle]],
     ["Contents", Object.values(cartonCountText(carton.quantity, carton.blister)).join(" · ")],
     ...textRows(carton.text),
     ...tabletRows(config.tablet),

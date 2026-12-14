@@ -76,7 +76,7 @@ export const LIQUID_BOTTLE = {
   },
   label: { bottom: 0.086, top: 0.666, arcDegrees: 330, offset: 0.0015 },
   liquid: { fill: 0.73, gap: 0.0025, meniscus: 0.005 },
-  colors: { cap: "#1C1D20", label: "#EFEEEA", ink: "#2B3640", rule: "#8D9399" },
+  colors: { label: "#EFEEEA", ink: "#2B3640", rule: "#8D9399" },
 } as const satisfies BottleShape & Record<string, unknown>;
 
 /**
@@ -129,14 +129,8 @@ export const CARTON_SPECS = {
   tuckFlapMm: 16,
   /** Dust flap height as a fraction of carton depth. */
   dustFlapRatio: 0.32,
-  colors: {
-    board: "#F4F4F1",
-    /** Uncoated inside of the board, slightly gray-warm. */
-    inner: "#E3DFD5",
-    /** Cut edge of the board core. */
-    edge: "#D6D0C2",
-    ink: "#25303B",
-  },
+  /** Board colors are configurable (see CARTON_BOARD_COLORS); the print ink is not. */
+  colors: { ink: "#25303B" },
   /** Physical braille: 1.5 mm dots, 2.5 mm apart, 6 mm cells, 10 mm lines. */
   braille: { dotMm: 1.5, dotHeightMm: 0.5, dotPitchMm: 2.5, cellPitchMm: 6, linePitchMm: 10, maxLines: 2 },
 } as const;

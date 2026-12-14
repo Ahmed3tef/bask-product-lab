@@ -1,6 +1,5 @@
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial, type Texture } from "three";
 import type { CartonFinish } from "../config/carton.schema";
-import { CARTON_SPECS } from "../config/specs";
 
 /*
  * Folding boxboard. The printed face is coated board; the finish is the
@@ -42,10 +41,10 @@ export function setMap(material: MeshPhysicalMaterial, map: Texture) {
   material.map = map;
 }
 
-/** Unprinted board (braille dots): same varnish as the print, no artwork. */
-export function createPlainBoardMaterial(grain: Texture, finish: CartonFinish): MeshPhysicalMaterial {
+/** Unprinted board face (braille dots): same varnish and board color as the print, no artwork. */
+export function createPlainBoardMaterial(grain: Texture, finish: CartonFinish, color: string): MeshPhysicalMaterial {
   const material = new MeshPhysicalMaterial({
-    color: new Color(CARTON_SPECS.colors.board),
+    color: new Color(color),
     metalness: 0,
     bumpMap: grain,
     bumpScale: 0.25,
@@ -57,10 +56,10 @@ export function createPlainBoardMaterial(grain: Texture, finish: CartonFinish): 
   return material;
 }
 
-/** Uncoated inside of the board: matte, slightly warm gray. */
-export function createInnerBoardMaterial(grain: Texture): MeshStandardMaterial {
+/** Uncoated inside of the board: matte, a shade duller than the face. */
+export function createInnerBoardMaterial(grain: Texture, color: string): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: new Color(CARTON_SPECS.colors.inner),
+    color: new Color(color),
     metalness: 0,
     roughness: 0.92,
     bumpMap: grain,
@@ -70,11 +69,16 @@ export function createInnerBoardMaterial(grain: Texture): MeshStandardMaterial {
 }
 
 /** Cut edge of the board core, seen at the lid and flaps. */
-export function createBoardEdgeMaterial(): MeshStandardMaterial {
+export function createBoardEdgeMaterial(color: string): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: new Color(CARTON_SPECS.colors.edge),
+    color: new Color(color),
     metalness: 0,
     roughness: 0.95,
     envMapIntensity: 0.5,
   });
+}
+
+/** Recolors a board material in place (no shader recompile). */
+export function setBoardColor(material: MeshStandardMaterial | MeshPhysicalMaterial, color: string) {
+  material.color.set(color);
 }

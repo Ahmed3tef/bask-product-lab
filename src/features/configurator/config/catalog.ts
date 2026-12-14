@@ -131,11 +131,37 @@ export const CARTON_EDGE_LABELS: Record<CartonEdge, string> = {
   soft: "Soft",
 };
 
-export const TYPOGRAPHY_LABELS: Record<Typography, string> = {
-  sans: "Geist Sans",
-  serif: "Georgia Serif",
-  mono: "Geist Mono",
+/**
+ * Font families for printed text. Each is a Google font self-hosted by
+ * next/font (see app/layout.tsx), exposed on <html> as `cssVariable`.
+ * `bold` is the weight used for brand and product names; `fallback` is the
+ * generic family used only if the font file cannot load.
+ */
+export type FontFamilyDefinition = {
+  label: string;
+  cssVariable: `--font-${string}`;
+  fallback: "sans-serif" | "serif";
+  bold: number;
 };
+
+export const FONT_FAMILIES: Record<Typography, FontFamilyDefinition> = {
+  inter: { label: "Inter", cssVariable: "--font-inter", fallback: "sans-serif", bold: 700 },
+  manrope: { label: "Manrope", cssVariable: "--font-manrope", fallback: "sans-serif", bold: 700 },
+  "dm-sans": { label: "DM Sans", cssVariable: "--font-dm-sans", fallback: "sans-serif", bold: 700 },
+  lora: { label: "Lora", cssVariable: "--font-lora", fallback: "serif", bold: 700 },
+  "playfair-display": { label: "Playfair Display", cssVariable: "--font-playfair-display", fallback: "serif", bold: 700 },
+  "space-grotesk": { label: "Space Grotesk", cssVariable: "--font-space-grotesk", fallback: "sans-serif", bold: 600 },
+};
+
+export const TYPOGRAPHY_LABELS = Object.fromEntries(
+  Object.entries(FONT_FAMILIES).map(([id, font]) => [id, font.label]),
+) as Record<Typography, string>;
+
+/** CSS font-family for a font choice, for DOM previews. */
+export function fontFamilyCss(typography: Typography): string {
+  const font = FONT_FAMILIES[typography];
+  return `var(${font.cssVariable}), ${font.fallback}`;
+}
 
 export const TEXT_ALIGN_LABELS: Record<TextAlign, string> = {
   left: "Left",
@@ -176,6 +202,17 @@ export const BOTTLE_BODY_COLORS = [
   { name: "Blush", value: "#EFD9D5" },
 ] as const;
 
+/** Screw caps on the amber glass bottle: deep, classic pharmacy colors that sit well on amber. */
+export const GLASS_CAP_COLORS = [
+  { name: "Black", value: "#1C1D20" },
+  { name: "White", value: "#F4F5F6" },
+  { name: "Dark navy", value: "#1A2638" },
+  { name: "Graphite", value: "#4A4F55" },
+  { name: "Forest green", value: "#24423A" },
+  { name: "Oxblood", value: "#5A2328" },
+] as const;
+
+/** Screw caps on the plastic bottle. */
 export const CAP_COLORS = [
   { name: "White", value: "#F4F5F6" },
   { name: "Slate", value: "#3A4550" },
@@ -191,6 +228,40 @@ export const LABEL_PAPER_COLORS = [
   { name: "Mist", value: "#E1E5E8" },
   { name: "Mint", value: "#DDEBE2" },
 ] as const;
+
+/**
+ * Carton board: the printed face, plus the unprinted inside and the cut edge
+ * of that stock, so the open lid, flaps and edges stay believable.
+ * White, ivory and cream are coated board stocks (inside a shade warmer and
+ * duller); kraft is brown through; gray, sage and mist are flood-printed
+ * tints on white board, so their inside and core stay the white board's.
+ */
+export type BoardColor = { name: string; value: string; inner: string; edge: string };
+
+const WHITE_BOARD_INNER = "#E3DFD5";
+const WHITE_BOARD_EDGE = "#D6D0C2";
+
+export const CARTON_BOARD_COLORS = [
+  { name: "White", value: "#F4F4F1", inner: WHITE_BOARD_INNER, edge: WHITE_BOARD_EDGE },
+  { name: "Warm white", value: "#F3EFE6", inner: "#E3DCCE", edge: "#D6CDBC" },
+  { name: "Ivory", value: "#EFE7D5", inner: "#E0D7C3", edge: "#D2C7B0" },
+  { name: "Light cream", value: "#EDE2C6", inner: "#DFD3B6", edge: "#D1C3A4" },
+  { name: "Kraft brown", value: "#B48C62", inner: "#A47E57", edge: "#957150" },
+  { name: "Light gray", value: "#E2E3E2", inner: WHITE_BOARD_INNER, edge: WHITE_BOARD_EDGE },
+  { name: "Pale sage", value: "#DDE5D8", inner: WHITE_BOARD_INNER, edge: WHITE_BOARD_EDGE },
+  { name: "Mist blue", value: "#DCE3EA", inner: WHITE_BOARD_INNER, edge: WHITE_BOARD_EDGE },
+] as const satisfies readonly BoardColor[];
+
+/** The board surfaces for a face color; colors outside the palette (e.g. a hand-edited link) get white board's inside. */
+export function boardColor(value: string): BoardColor {
+  const match = CARTON_BOARD_COLORS.find((c) => c.value.toLowerCase() === value.toLowerCase());
+  return match ?? { name: value.toUpperCase(), value, inner: WHITE_BOARD_INNER, edge: WHITE_BOARD_EDGE };
+}
+
+/** Name of a color in a palette, or its hex if it isn't one. */
+export function swatchName(palette: readonly { name: string; value: string }[], value: string): string {
+  return palette.find((c) => c.value.toLowerCase() === value.toLowerCase())?.name ?? value.toUpperCase();
+}
 
 /** Text colors for both products (main and secondary). */
 export const TEXT_COLORS = [

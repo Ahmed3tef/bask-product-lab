@@ -11,6 +11,8 @@ export const DEFAULT_BOTTLE: BottleConfig = {
   // The approved amber reference.
   material: "glass",
   contents: "liquid",
+  // The approved amber reference's black cap.
+  glass: { capColor: "#1C1D20" },
   // The approved white reference, for when plastic is chosen.
   plastic: { finish: "translucent", bodyColor: "#EEF1F3", capColor: "#F4F5F6" },
   labelColor: "#EFEEEA",
@@ -23,7 +25,7 @@ export const DEFAULT_BOTTLE: BottleConfig = {
     description: "DIETARY SUPPLEMENT",
     primaryColor: "#2B3640",
     accentColor: "#1E8E6E",
-    typography: "sans",
+    typography: "inter",
     textAlign: "left",
   },
 };
@@ -42,6 +44,7 @@ export const DEFAULT_CARTON: CartonConfig = {
   // Proportions of the approved reference carton (0.68 : 1 : 0.42).
   dimensions: { width: 82, height: 120, depth: 50 },
   finish: "matte",
+  boardColor: "#F4F4F1",
   edgeStyle: "crisp",
   text: {
     brandName: "PUREVITA",
@@ -51,7 +54,7 @@ export const DEFAULT_CARTON: CartonConfig = {
     description: "Concept visualization only. Not a medicinal product.",
     primaryColor: "#1B365D",
     accentColor: "#1E8E6E",
-    typography: "sans",
+    typography: "inter",
     textAlign: "left",
   },
   blister: { rows: 2, columns: 5, foil: "silver" },

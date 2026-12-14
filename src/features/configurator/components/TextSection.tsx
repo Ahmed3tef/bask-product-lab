@@ -1,27 +1,22 @@
 "use client";
 
 import { Tag, Type } from "lucide-react";
+import { useEffect } from "react";
 import { Accordion } from "@/shared/ui/Accordion";
 import { ReadOnlyField } from "@/shared/ui/ReadOnlyField";
 import { Segmented } from "@/shared/ui/Segmented";
 import { Select } from "@/shared/ui/Select";
 import { SwatchPicker } from "@/shared/ui/SwatchPicker";
 import { TextField } from "@/shared/ui/TextField";
-import { TEXT_ALIGN_LABELS, TEXT_COLORS, TYPOGRAPHY_LABELS } from "../config/catalog";
+import { fontFamilyCss, TEXT_ALIGN_LABELS, TEXT_COLORS, TYPOGRAPHY_LABELS } from "../config/catalog";
 import type { ProductId } from "../config/product.schema";
-import type { ProductText, Typography } from "../config/text.schema";
+import type { ProductText } from "../config/text.schema";
+import { preloadArtworkFonts } from "../scene/fonts";
 import { useConfiguratorStore } from "../state/configuratorStore";
 
 function options<T extends string>(labels: Record<T, string>) {
   return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 }
-
-/** Font previews for the dropdown (same stacks the artwork uses). */
-const FONT_PREVIEW: Record<Typography, string> = {
-  sans: "var(--font-geist-sans), system-ui, sans-serif",
-  serif: 'Georgia, "Times New Roman", serif',
-  mono: "var(--font-geist-mono), ui-monospace, monospace",
-};
 
 /** The product's text and a typed updater, shared by both sections. */
 function useProductText(product: ProductId) {
@@ -61,6 +56,8 @@ export function LabelSection({ product, quantity }: LabelSectionProps) {
 /** How it's printed: font family, alignment and the two text colors. */
 export function TypographySection({ product }: { product: ProductId }) {
   const { text, update } = useProductText(product);
+  // Every option previews in its own face, so fetch them all (once per page).
+  useEffect(preloadArtworkFonts, []);
   return (
     <Accordion
       title="Typography"
@@ -71,7 +68,7 @@ export function TypographySection({ product }: { product: ProductId }) {
         label="Font family"
         value={text.typography}
         options={options(TYPOGRAPHY_LABELS)}
-        optionFont={(value) => FONT_PREVIEW[value]}
+        optionFont={fontFamilyCss}
         onChange={(typography) => update({ typography })}
       />
       <Segmented

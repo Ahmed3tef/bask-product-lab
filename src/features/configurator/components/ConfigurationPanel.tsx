@@ -15,10 +15,13 @@ import {
   BOTTLE_CONTENTS_LABELS,
   BOTTLE_MATERIAL_LABELS,
   CAP_COLORS,
+  CARTON_BOARD_COLORS,
   CARTON_EDGE_LABELS,
   CARTON_FINISH_LABELS,
+  GLASS_CAP_COLORS,
   LABEL_PAPER_COLORS,
   PLASTIC_FINISH_LABELS,
+  swatchName,
   VIEWS,
 } from "../config/catalog";
 import { bottleQuantityText, cartonCountText, cartonPackCount } from "../config/quantityText";
@@ -39,6 +42,7 @@ function BottleControls() {
   const bottle = useConfiguratorStore((s) => s.bottle);
   const updateBottle = useConfiguratorStore((s) => s.updateBottle);
   const updatePlastic = useConfiguratorStore((s) => s.updateBottlePlastic);
+  const updateGlass = useConfiguratorStore((s) => s.updateBottleGlass);
   const fill = useExperienceStore((s) => s.tabletFill);
   const plastic = bottle.material === "plastic";
   const full = fill !== null && fill.shown < fill.requested;
@@ -60,15 +64,27 @@ function BottleControls() {
         <p className="text-xs text-muted">
           {plastic
             ? "Frosted or opaque molded bottle with a ribbed screw cap."
-            : "Amber glass with a black ribbed screw cap."}
+            : "Amber glass with a ribbed screw cap."}
         </p>
       </Accordion>
 
       <Accordion
         title="Materials"
         icon={<Palette className={icon} />}
-        summary={plastic ? `${PLASTIC_FINISH_LABELS[bottle.plastic.finish]} plastic` : "Amber glass · black cap"}
+        summary={
+          plastic
+            ? `${PLASTIC_FINISH_LABELS[bottle.plastic.finish]} plastic · ${swatchName(CAP_COLORS, bottle.plastic.capColor).toLowerCase()} cap`
+            : `Amber glass · ${swatchName(GLASS_CAP_COLORS, bottle.glass.capColor).toLowerCase()} cap`
+        }
       >
+        {!plastic && (
+          <SwatchPicker
+            legend="Cap color"
+            value={bottle.glass.capColor}
+            swatches={GLASS_CAP_COLORS}
+            onChange={(capColor) => updateGlass({ capColor })}
+          />
+        )}
         {plastic && (
           <>
             <Segmented
@@ -192,8 +208,14 @@ function BoxControls() {
       <Accordion
         title="Materials"
         icon={<Palette className={icon} />}
-        summary={`${CARTON_FINISH_LABELS[carton.finish]} board · ${BLISTER_FOIL_LABELS[carton.blister.foil]} foil`}
+        summary={`${swatchName(CARTON_BOARD_COLORS, carton.boardColor)} ${CARTON_FINISH_LABELS[carton.finish].toLowerCase()} board · ${BLISTER_FOIL_LABELS[carton.blister.foil]} foil`}
       >
+        <SwatchPicker
+          legend="Board color"
+          value={carton.boardColor}
+          swatches={CARTON_BOARD_COLORS}
+          onChange={(boardColor) => updateCarton({ boardColor })}
+        />
         <Segmented
           legend="Board finish"
           value={carton.finish}

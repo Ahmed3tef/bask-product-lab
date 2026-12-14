@@ -5,8 +5,9 @@ import { useEffect, useMemo } from "react";
 import { createNoiseTexture } from "@/shared/three/noiseTexture";
 import { useDisposable } from "@/shared/three/useDisposable";
 import { BlisterPacks } from "../blister/BlisterPacks";
-import { useArtworkFonts } from "../scene/fonts";
+import { useArtworkFont } from "../scene/fonts";
 import { cartonCountText } from "../config/quantityText";
+import { boardColor } from "../config/catalog";
 import { CARTON_SPECS } from "../config/specs";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import type { ArtStyle } from "./cartonArtwork";
@@ -23,6 +24,7 @@ import {
   createBoardEdgeMaterial,
   createInnerBoardMaterial,
   createPlainBoardMaterial,
+  setBoardColor,
 } from "./cartonMaterials";
 import type { SharedPanelProps } from "./CartonPanel";
 import { BackPanel } from "./panels/BackPanel";
@@ -34,8 +36,9 @@ import { RightPanel } from "./panels/RightPanel";
 /**
  * Procedural folding carton (the "Medicine box"). Geometry is rebuilt only when dimensions or
  * edge style change (and the old geometry is disposed); artwork repaints
- * in place when copy, colors, typography or alignment change; the finish
- * updates the materials in place.
+ * in place when copy, colors, typography, alignment or board color change
+ * (a new font repaints once its files have loaded); finish and board color
+ * update the materials in place.
  *
  * Reuse: front and back share one wall geometry, left and right another;
  * inner board, cut edge, flap and braille materials are shared by every part.
@@ -45,7 +48,8 @@ export function Carton() {
   const config = useConfiguratorStore((s) => s.carton);
   const tablet = useConfiguratorStore((s) => s.tablet);
   const { dimensions, edgeStyle, finish, text } = config;
-  const fonts = useArtworkFonts();
+  const font = useArtworkFont(text.typography);
+  const board = boardColor(config.boardColor);
 
   const dims = useMemo(() => cartonDims(dimensions, edgeStyle), [dimensions, edgeStyle]);
 
@@ -72,35 +76,43 @@ export function Carton() {
     grain.repeat.set(10, 10);
     return {
       grain,
-      inner: createInnerBoardMaterial(grain),
-      edge: createBoardEdgeMaterial(),
-      plain: createPlainBoardMaterial(grain, finish),
+      inner: createInnerBoardMaterial(grain, board.inner),
+      edge: createBoardEdgeMaterial(board.edge),
+      plain: createPlainBoardMaterial(grain, finish, board.value),
     };
   });
   useEffect(() => {
     applyFinish(shared.plain, finish);
     invalidate();
   }, [shared, finish, invalidate]);
+  // One board stock everywhere: printed faces (via the artwork's paper), braille, inside, flaps and cut edges.
+  useEffect(() => {
+    setBoardColor(shared.plain, board.value);
+    setBoardColor(shared.inner, board.inner);
+    setBoardColor(shared.edge, board.edge);
+    invalidate();
+  }, [shared, board.value, board.inner, board.edge, invalidate]);
 
   const style = useMemo<ArtStyle>(
     () => ({
       main: text.primaryColor,
       secondary: text.accentColor,
       ink: CARTON_SPECS.colors.ink,
-      paper: CARTON_SPECS.colors.board,
-      family: fonts[text.typography].family,
-      boldWeight: fonts[text.typography].bold,
+      paper: board.value,
+      family: font.family,
+      boldWeight: font.bold,
       align: text.textAlign,
     }),
-    [text.primaryColor, text.accentColor, text.typography, text.textAlign, fonts],
+    [text.primaryColor, text.accentColor, text.textAlign, board.value, font],
   );
 
   // Count lines come from the quantity, so the print always matches the packs inside.
+  // Keyed on the copy fields, not the whole text object, so picking a font doesn't repaint before it loads.
+  const { brandName, brandSubline, productName, highlight, description } = text;
   const artCopy = useMemo(() => {
     const { count, detail } = cartonCountText(config.quantity, config.blister);
-    const { brandName, brandSubline, productName, highlight, description } = text;
     return { brandName, brandSubline, productName, highlight, description, count, countDetail: detail };
-  }, [text, config.quantity, config.blister]);
+  }, [brandName, brandSubline, productName, highlight, description, config.quantity, config.blister]);
 
   const panel: SharedPanelProps = {
     dims,
