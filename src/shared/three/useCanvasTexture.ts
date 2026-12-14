@@ -31,6 +31,12 @@ export function useCanvasTexture(width: number, height: number, draw: CanvasDraw
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
+    // Keep the artwork canvas in CPU memory. A default (GPU-accelerated) 2D
+    // canvas is read back from the GPU on every WebGL upload: ~43 ms of GPU
+    // time per repaint for the 3072 px bottle label, i.e. every keystroke in
+    // a text field. From CPU memory the upload is a plain copy. The drawing
+    // itself (a few text runs and fills) is just as cheap on the CPU.
+    canvas.getContext("2d", { willReadFrequently: true });
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
@@ -43,7 +49,10 @@ export function useCanvasTexture(width: number, height: number, draw: CanvasDraw
       if (!cancelled && repaint(texture, draw)) invalidate();
     };
     paint();
-    void document.fonts.ready.then(paint);
+    // Repaint once the web fonts arrive, only if they are still loading:
+    // `fonts.ready` also resolves when they are already loaded, which used to
+    // paint every edit twice.
+    if (document.fonts.status !== "loaded") void document.fonts.ready.then(paint);
     return () => {
       cancelled = true;
     };

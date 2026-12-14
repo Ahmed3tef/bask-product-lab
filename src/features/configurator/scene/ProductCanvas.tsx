@@ -1,12 +1,12 @@
 "use client";
 
-import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { NeutralToneMapping } from "three";
 import { STUDIO } from "../config/specs";
 import { useExperienceStore } from "../state/experienceStore";
 import { CameraController } from "./CameraController";
+import { DemandDprMonitor } from "./DemandDprMonitor";
 import { ImageExporter } from "./export/ImageExporter";
 import { ProductTransition } from "./ProductTransition";
 import { StudioBackdrop } from "./StudioBackdrop";
@@ -66,7 +66,7 @@ export default function ProductCanvas() {
       }}
     >
       <color attach="background" args={[STUDIO.background]} />
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(FULL_DPR)} />
+      <DemandDprMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(FULL_DPR)} />
       <ContextLossWatcher />
       <StudioBackdrop />
       <StudioLighting />

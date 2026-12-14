@@ -1,8 +1,9 @@
 "use client";
 
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { VIEWS, viewFrame } from "../config/catalog";
 import { STUDIO } from "../config/specs";
+import { BakedContactShadows } from "./BakedContactShadows";
 import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 
@@ -46,47 +47,45 @@ function StudioEnvironment() {
 function StudioShadows() {
   const stage = useExperienceStore((s) => s.stage);
   const frameScale = useConfiguratorStore((s) => viewFrame(s, stage.view).scale);
-  // Box dimensions are bucketed to 5 mm so dragging a slider doesn't re-bake every step.
+  // Only what changes this view's silhouette triggers a re-bake: tablets
+  // inside a bottle or box don't, box sizes are bucketed to 5 mm.
   const shapeKey = useConfiguratorStore((s) => {
+    if (stage.view === "bottle") return s.bottle.material;
+    if (stage.view === "tablet") {
+      const t = s.tablet;
+      return `${t.shape}:${t.dimensions.length}:${t.dimensions.width}:${t.dimensions.thickness}`;
+    }
     const d = s.carton.dimensions;
-    const t = s.tablet;
     const bucket = (mm: number) => Math.round(mm / 5);
-    return [
-      s.bottle.material,
-      t.shape,
-      t.dimensions.length,
-      t.dimensions.thickness,
-      `${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}`,
-    ].join(":");
+    return `${bucket(d.width)}x${bucket(d.height)}x${bucket(d.depth)}:${s.carton.edgeStyle}`;
   });
-  if (!stage.settled) return null;
-  const shadowKey = `${stage.view}:${shapeKey}`;
+  // Stays mounted (GPU resources are reused); hidden while a transition runs,
+  // re-baked once the new object has settled at full size.
+  const bakeKey = `${stage.view}:${shapeKey}:${stage.settled}`;
   const { shadow } = VIEWS[stage.view];
   const scale = shadow.scale * frameScale;
   const far = shadow.far * frameScale;
 
   return (
-    <group name="StudioShadows">
-      <ContactShadows
-        key={`contact:${shadowKey}`}
+    <group name="StudioShadows" visible={stage.settled}>
+      <BakedContactShadows
+        bakeKey={bakeKey}
         position={[0, 0.0006, 0]}
         scale={scale}
         far={far * S.contact.farRatio}
         blur={S.contact.blur}
         opacity={S.contact.opacity}
         resolution={512}
-        frames={1}
         color={S.color}
       />
-      <ContactShadows
-        key={`soft:${shadowKey}`}
+      <BakedContactShadows
+        bakeKey={bakeKey}
         position={[S.soft.offset[0] * scale, 0.0003, S.soft.offset[1] * scale]}
         scale={scale * 1.15}
         far={far * S.soft.farRatio}
         blur={shadow.softBlur ?? S.soft.blur}
         opacity={shadow.softOpacity ?? S.soft.opacity}
         resolution={256}
-        frames={1}
         color={S.color}
       />
     </group>

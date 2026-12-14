@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BoxGeometry,
   Color,
@@ -15,6 +15,7 @@ import {
 import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
 import { useDisposable } from "@/shared/three/useDisposable";
 import type { BlisterConfig } from "../config/blister.schema";
+import { CARTON_OPEN_DURATION } from "../animations/cartonAnimations";
 import { CARTON_PACKS } from "../config/carton.schema";
 import { cartonPackCount } from "../config/quantityText";
 import { CARTON_UNITS_PER_MM } from "../config/specs";
@@ -96,6 +97,19 @@ type BlisterPacksProps = {
 export function BlisterPacks({ dims, tablet, blister, quantity }: BlisterPacksProps) {
   const invalidate = useThree((s) => s.invalidate);
   const focus = useExperienceStore((s) => s.tabletFocus);
+  // The packs are invisible inside a closed box, yet they are ~96% of its
+  // triangles. Draw them only while the box is open (or lifting), and keep
+  // them until the lid has finished closing.
+  const boxOpen = useExperienceStore((s) => s.cartonOpen || s.tabletFocus);
+  const [contentsVisible, setContentsVisible] = useState(boxOpen);
+  useEffect(() => {
+    if (boxOpen) {
+      const show = setTimeout(() => setContentsVisible(true), 0);
+      return () => clearTimeout(show);
+    }
+    const hide = setTimeout(() => setContentsVisible(false), (CARTON_OPEN_DURATION + 0.15) * 1000);
+    return () => clearTimeout(hide);
+  }, [boxOpen]);
   const setCartonFill = useExperienceStore((s) => s.setCartonFill);
   const reducedMotion = useReducedMotion();
 
@@ -176,7 +190,7 @@ export function BlisterPacks({ dims, tablet, blister, quantity }: BlisterPacksPr
   });
 
   return (
-    <group name="BlisterPacks">
+    <group name="BlisterPacks" visible={contentsVisible}>
       <instancedMesh
         ref={(m) => void (meshes.current.cards = m)}
         name="BlisterFoil"
