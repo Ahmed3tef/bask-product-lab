@@ -6,6 +6,7 @@ import { useReducedMotion } from "@/shared/hooks/useReducedMotion";
 import { cx } from "@/shared/utils/cx";
 import { CAMERA_PRESET_LABELS, type CameraPresetId } from "../config/catalog";
 import { useExperienceStore } from "../state/experienceStore";
+import { ExportMenu } from "./ExportMenu";
 
 /** Each view gets an icon that says what it does: a flat face, a cube at three-quarters, a flip. */
 const PRESET_ICONS: Record<CameraPresetId, LucideIcon> = {
@@ -82,6 +83,8 @@ export function ViewerToolbar() {
           {CAMERA_PRESET_LABELS[preset]}
         </ToolButton>
       ))}
+      <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+      <ExportMenu />
     </div>
   );
 }

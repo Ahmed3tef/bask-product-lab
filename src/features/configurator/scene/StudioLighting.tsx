@@ -66,7 +66,7 @@ function StudioShadows() {
   const far = shadow.far * frameScale;
 
   return (
-    <>
+    <group name="StudioShadows">
       <ContactShadows
         key={`contact:${shadowKey}`}
         position={[0, 0.0006, 0]}
@@ -89,7 +89,7 @@ function StudioShadows() {
         frames={1}
         color={S.color}
       />
-    </>
+    </group>
   );
 }
 

@@ -65,7 +65,8 @@ export function ProductStage({ className }: { className?: string }) {
         </StageMessage>
       )}
       {webgl && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-3 lg:bottom-7">
+        // Desktop: centered in the space left of the customize card (400px + 24px gap), above other cards.
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 lg:right-[424px] lg:bottom-7">
           <div className="pointer-events-auto">
             <ViewerToolbar />
           </div>

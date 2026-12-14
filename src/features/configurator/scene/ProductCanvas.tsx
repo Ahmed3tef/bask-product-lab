@@ -7,6 +7,7 @@ import { NeutralToneMapping } from "three";
 import { STUDIO } from "../config/specs";
 import { useExperienceStore } from "../state/experienceStore";
 import { CameraController } from "./CameraController";
+import { ImageExporter } from "./export/ImageExporter";
 import { ProductTransition } from "./ProductTransition";
 import { StudioBackdrop } from "./StudioBackdrop";
 import { StudioLighting } from "./StudioLighting";
@@ -71,6 +72,7 @@ export default function ProductCanvas() {
       <StudioLighting />
       <ProductTransition />
       <CameraController />
+      <ImageExporter />
     </Canvas>
   );
 }
