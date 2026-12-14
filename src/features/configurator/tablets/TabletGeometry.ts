@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Shape, Vector2 } from "three";
 import type { ScoreLine, TabletShape } from "../config/tablet.schema";
-import type { TabletProportions } from "./tabletModel";
+import { ROUNDED_SQUARE_CORNER, type TabletProportions } from "./tabletModel";
 
 /**
  * Procedural biconvex tablets: one generator for the tablet configurator,
@@ -69,7 +69,7 @@ function outlineShape(shape: TabletShape, widthRatio: number): Shape {
   const halfL = 0.5;
   const halfW = widthRatio / 2;
   // Rounded square: corner radius ≈ 30% of the half-width (spec). Oblong: full stadium ends.
-  const r = shape === "oblong" ? halfW : 0.3 * halfW;
+  const r = shape === "oblong" ? halfW : ROUNDED_SQUARE_CORNER * halfW;
   s.moveTo(-halfL + r, -halfW);
   s.lineTo(halfL - r, -halfW);
   s.absarc(halfL - r, -halfW + r, r, -Math.PI / 2, 0, false);

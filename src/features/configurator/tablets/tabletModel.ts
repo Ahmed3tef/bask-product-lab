@@ -41,3 +41,31 @@ export function tabletProportions(shape: TabletShape, d: TabletDimensions): Tabl
   const n = normalizeDimensions(shape, d);
   return { widthRatio: n.width / n.length, thicknessRatio: n.thickness / n.length };
 }
+
+/** Rounded-square corner radius, as a fraction of the half-width (spec). Shared with TabletGeometry. */
+export const ROUNDED_SQUARE_CORNER = 0.3;
+
+/**
+ * A tablet's outline seen from above, exactly as TabletGeometry draws it:
+ * a convex core (a point, a segment or a rectangle) grown by `radius` in
+ * every direction (a Minkowski sum). Circle = point + radius; stadium =
+ * segment + half-width; rounded rectangle = smaller rectangle + corner
+ * radius. Local x is the length axis, local z the width axis; centered.
+ */
+export type Footprint = {
+  core: Array<[x: number, z: number]>;
+  radius: number;
+};
+
+/** The footprint of a tablet of these dimensions, scaled by `unitsPerMm`. */
+export function tabletFootprint(shape: TabletShape, d: TabletDimensions, unitsPerMm = 1): Footprint {
+  const n = normalizeDimensions(shape, d);
+  const halfL = (n.length / 2) * unitsPerMm;
+  const halfW = (n.width / 2) * unitsPerMm;
+  if (shape === "round") return { core: [[0, 0]], radius: halfL };
+  const r = shape === "oblong" ? halfW : ROUNDED_SQUARE_CORNER * halfW;
+  const cx = halfL - r;
+  const cz = halfW - r;
+  if (cz <= 1e-9) return { core: cx <= 1e-9 ? [[0, 0]] : [[-cx, 0], [cx, 0]], radius: r };
+  return { core: [[-cx, -cz], [cx, -cz], [cx, cz], [-cx, cz]], radius: r };
+}

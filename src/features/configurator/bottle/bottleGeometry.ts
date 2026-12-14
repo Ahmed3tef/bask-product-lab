@@ -1,6 +1,7 @@
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Path, Vector2 } from "three";
 import { radiusAt, revolve, sampleProfile } from "@/shared/three/geometry";
 import type { BottleShape } from "../config/specs";
+import type { Cavity } from "../tablets/packTablets";
 
 /*
  * Every builder takes a BottleShape (see config/specs.ts), so the amber
@@ -107,12 +108,19 @@ export function createInteriorGeometry(S: BottleShape): BufferGeometry {
   return revolve([cavity], 64);
 }
 
-/** Inner cavity radius at height y (for fitting contents inside the bottle). */
-export function createCavityRadiusFn(S: BottleShape): (y: number) => number {
-  const cavity = innerBodyProfile(S).reverse(); // ascending
-  const floor = S.wall.base;
-  const top = cavity[cavity.length - 1].y;
-  return (y) => (y <= floor || y >= top ? 0 : radiusAt(cavity.filter((p) => p.x > 0), y));
+/**
+ * The bottle's inside, for packing contents: the inner wall radius at any
+ * height, taken from the same profile the glass/plastic inner wall is built
+ * from (flat inner floor at the base thickness, rounded inner heel, straight
+ * wall, inner shoulder), the floor height, and the top of the usable cavity
+ * where the inner shoulder meets the neck bore.
+ */
+export function createCavity(S: BottleShape): Cavity {
+  const profile = innerBodyProfile(S).reverse(); // ascending: floor → shoulder
+  const wall = profile.filter((p) => p.x > 0);
+  const floorY = S.wall.base;
+  const topY = profile[profile.length - 1].y;
+  return { floorY, topY, radiusAt: (y) => (y <= floorY || y >= topY ? 0 : radiusAt(wall, y)) };
 }
 
 /**

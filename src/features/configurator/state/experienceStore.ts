@@ -5,6 +5,16 @@ import { hasTablets, useConfiguratorStore } from "./configuratorStore";
 
 export type ViewerStatus = "loading" | "ready" | "context-lost" | "error";
 
+/** Tablets the bottle shows vs. asked for, and its safe capacity for the current tablet. */
+export type TabletFill = {
+  shown: number;
+  requested: number;
+  /** Most tablets of this shape and size that fit without overlapping (at most the quantity limit). */
+  capacity: number;
+  /** True when even the quantity limit fits (the real capacity is higher). */
+  capped: boolean;
+};
+
 type ExperienceState = {
   /** User preference; the effective value also respects reduced motion and dragging. */
   autoRotate: boolean;
@@ -17,10 +27,11 @@ type ExperienceState = {
   viewerStatus: ViewerStatus;
   /**
    * How many tablets the 3D bottle actually shows vs. how many were asked
-   * for (large tablets can fill the bottle before the quantity is reached).
+   * for, and how many fit (large tablets fill the bottle before the
+   * quantity limit; the bottle never shows more than fit).
    * Reported by the scene; null when no tablet bottle is shown.
    */
-  tabletFill: { shown: number; requested: number } | null;
+  tabletFill: TabletFill | null;
   /**
    * True while the user is editing the tablets. The scene brings them into
    * view: the box opens and lifts its front blister pack, an opaque bottle
@@ -38,7 +49,7 @@ type ExperienceState = {
   stage: { view: ViewId; settled: boolean };
 
   setAutoRotate: (on: boolean) => void;
-  setTabletFill: (fill: { shown: number; requested: number } | null) => void;
+  setTabletFill: (fill: TabletFill | null) => void;
   setTabletFocus: (on: boolean) => void;
   setCartonFill: (fill: { packs: number; needed: number; fits: boolean } | null) => void;
   setShowTablet: (on: boolean) => void;

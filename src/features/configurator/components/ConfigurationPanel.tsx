@@ -47,7 +47,7 @@ function BottleControls() {
   const updateGlass = useConfiguratorStore((s) => s.updateBottleGlass);
   const fill = useExperienceStore((s) => s.tabletFill);
   const plastic = bottle.material === "plastic";
-  const full = fill !== null && fill.shown < fill.requested;
+  const full = fill !== null && fill.requested > fill.capacity;
 
   return (
     <>
@@ -143,7 +143,7 @@ function BottleControls() {
             step: TABLET_QUANTITY.step,
             format: (n) => `${n} tablets`,
             onChange: (quantity) => updateBottle({ quantity }),
-            hint: full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined,
+            hint: full ? `This bottle holds at most ${fill.capacity} tablets of this size, so ${fill.capacity} are shown.` : undefined,
           }}
         />
       )}
