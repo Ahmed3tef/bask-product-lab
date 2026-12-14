@@ -26,10 +26,10 @@ export interface QuantityControl {
 }
 
 export interface TabletsSectionProps {
+  /** "Tablets" in the bottle, "Tablet Design" in the box. */
+  title: string;
   quantity: QuantityControl;
-  /** When false the section is shown but can't be opened (e.g. a bottle holding liquid). */
-  enabled: boolean;
-  disabledReason?: string;
+  defaultOpen?: boolean;
 }
 
 function options<T extends string>(labels: Record<T, string>) {
@@ -53,8 +53,9 @@ function tabletSummary(t: TabletConfig): string {
  * tablet (shape, size, color, surface, score line), the container's
  * quantity, and "Show tablet", which swaps the stage to the tablet alone.
  * While the section is being edited, the scene brings the tablets into view.
+ * The parent renders it only when the product holds tablets.
  */
-export function TabletsSection({ quantity, enabled, disabledReason }: TabletsSectionProps) {
+export function TabletsSection({ title, quantity, defaultOpen }: TabletsSectionProps) {
   const tablet = useConfiguratorStore((s) => s.tablet);
   const onChange = useConfiguratorStore((s) => s.updateTablet);
   const showTablet = useExperienceStore((s) => s.showTablet);
@@ -67,7 +68,6 @@ export function TabletsSection({ quantity, enabled, disabledReason }: TabletsSec
   // Focus and pointer presses inside the section bring the tablets into view.
   // Pointer presses matter: Safari doesn't focus buttons, radios or sliders on click.
   useEffect(() => {
-    if (!enabled) return;
     const onPointerDown = (event: PointerEvent) =>
       setTabletFocus(Boolean(area.current?.contains(event.target as Node | null)));
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -75,12 +75,10 @@ export function TabletsSection({ quantity, enabled, disabledReason }: TabletsSec
       document.removeEventListener("pointerdown", onPointerDown, true);
       setTabletFocus(false);
     };
-  }, [enabled, setTabletFocus]);
+  }, [setTabletFocus]);
 
-  // Without tablets there's nothing to show on its own.
-  useEffect(() => {
-    if (!enabled) setShowTablet(false);
-  }, [enabled, setShowTablet]);
+  // When the section goes away (no more tablets, or another product), so does the tablet view.
+  useEffect(() => () => setShowTablet(false), [setShowTablet]);
 
   const onBlur = (event: FocusEvent) => {
     if (!area.current?.contains(event.relatedTarget as Node | null)) setTabletFocus(false);
@@ -94,10 +92,10 @@ export function TabletsSection({ quantity, enabled, disabledReason }: TabletsSec
 
   return (
     <Accordion
-      title="Tablets"
+      title={title}
       icon={<Pill className="size-4" />}
-      summary={enabled ? `${tabletSummary(tablet)} · ${quantity.value} tablets` : disabledReason}
-      disabled={!enabled}
+      summary={`${tabletSummary(tablet)} · ${quantity.value} tablets`}
+      defaultOpen={defaultOpen}
     >
       <div ref={area} onFocusCapture={() => setTabletFocus(true)} onBlurCapture={onBlur} className="space-y-5">
         <Switch

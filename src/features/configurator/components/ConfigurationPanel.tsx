@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, FlaskConical, ListChecks, Package, Settings2 } from "lucide-react";
+import { Droplets, ListChecks, Package, Palette, Ruler, Settings2 } from "lucide-react";
 import { Accordion } from "@/shared/ui/Accordion";
 import { Button } from "@/shared/ui/Button";
 import { Segmented } from "@/shared/ui/Segmented";
@@ -10,6 +10,7 @@ import { tabletsPerPack } from "../config/blister.schema";
 import { TABLET_QUANTITY } from "../config/bottle.schema";
 import { CARTON_DIMENSIONS_MM, CARTON_PACKS } from "../config/carton.schema";
 import {
+  BLISTER_FOIL_LABELS,
   BOTTLE_BODY_COLORS,
   BOTTLE_CONTENTS_LABELS,
   BOTTLE_MATERIAL_LABELS,
@@ -25,35 +26,49 @@ import { useConfiguratorStore } from "../state/configuratorStore";
 import { useExperienceStore } from "../state/experienceStore";
 import { ProductSummary } from "./ProductSummary";
 import { TabletsSection } from "./TabletsSection";
-import { TextSection } from "./TextSection";
+import { LabelSection, TypographySection } from "./TextSection";
 
 function options<T extends string>(labels: Record<T, string>) {
   return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 }
 
+const icon = "size-4";
+
+/** Bottle: Structure → Materials → Contents → Tablets (if any) → Label → Typography. */
 function BottleControls() {
   const bottle = useConfiguratorStore((s) => s.bottle);
   const updateBottle = useConfiguratorStore((s) => s.updateBottle);
   const updatePlastic = useConfiguratorStore((s) => s.updateBottlePlastic);
   const fill = useExperienceStore((s) => s.tabletFill);
   const plastic = bottle.material === "plastic";
-  const tablets = bottle.contents === "tablets";
   const full = fill !== null && fill.shown < fill.requested;
 
   return (
     <>
       <Accordion
-        title="Bottle"
-        icon={<FlaskConical className="size-4" />}
-        summary={plastic ? `Plastic · ${PLASTIC_FINISH_LABELS[bottle.plastic.finish]}` : "Amber glass"}
+        title="Structure"
+        icon={<Ruler className={icon} />}
+        summary={plastic ? "Molded plastic packer bottle" : "Amber glass packer bottle"}
         defaultOpen
       >
         <Segmented
-          legend="Material"
+          legend="Bottle type"
           value={bottle.material}
           options={options(BOTTLE_MATERIAL_LABELS)}
           onChange={(material) => updateBottle({ material })}
         />
+        <p className="text-xs text-muted">
+          {plastic
+            ? "Frosted or opaque molded bottle with a ribbed screw cap."
+            : "Amber glass with a black ribbed screw cap."}
+        </p>
+      </Accordion>
+
+      <Accordion
+        title="Materials"
+        icon={<Palette className={icon} />}
+        summary={plastic ? `${PLASTIC_FINISH_LABELS[bottle.plastic.finish]} plastic` : "Amber glass · black cap"}
+      >
         {plastic && (
           <>
             <Segmented
@@ -82,34 +97,50 @@ function BottleControls() {
           swatches={LABEL_PAPER_COLORS}
           onChange={(labelColor) => updateBottle({ labelColor })}
         />
+      </Accordion>
+
+      <Accordion
+        title="Contents"
+        icon={<Droplets className={icon} />}
+        summary={`${BOTTLE_CONTENTS_LABELS[bottle.contents]} · ${bottleQuantityText(bottle)}`}
+      >
         <Segmented
           legend="Medicine type"
           value={bottle.contents}
           options={options(BOTTLE_CONTENTS_LABELS)}
           onChange={(contents) => updateBottle({ contents })}
         />
+        {bottle.contents === "liquid" && (
+          <p className="text-xs text-muted">Choose Tablets to design the tablets and set a quantity.</p>
+        )}
       </Accordion>
-      <TabletsSection
-        enabled={tablets}
-        disabledReason="Choose Tablets as the medicine type to configure them."
-        quantity={{
-          value: bottle.quantity,
-          min: TABLET_QUANTITY.min,
-          max: TABLET_QUANTITY.max,
-          step: TABLET_QUANTITY.step,
-          format: (n) => `${n} tablets`,
-          onChange: (quantity) => updateBottle({ quantity }),
-          hint: full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined,
-        }}
-      />
-      <TextSection product="bottle" quantity={{ label: "Quantity", value: bottleQuantityText(bottle) }} />
+
+      {bottle.contents === "tablets" && (
+        <TabletsSection
+          title="Tablets"
+          quantity={{
+            value: bottle.quantity,
+            min: TABLET_QUANTITY.min,
+            max: TABLET_QUANTITY.max,
+            step: TABLET_QUANTITY.step,
+            format: (n) => `${n} tablets`,
+            onChange: (quantity) => updateBottle({ quantity }),
+            hint: full ? `Bottle is full at ${fill.shown} tablets of this size.` : undefined,
+          }}
+        />
+      )}
+
+      <LabelSection product="bottle" quantity={{ label: "Quantity", value: bottleQuantityText(bottle) }} />
+      <TypographySection product="bottle" />
     </>
   );
 }
 
+/** Box: Structure → Materials → Label → Typography → Tablet Design. */
 function BoxControls() {
   const carton = useConfiguratorStore((s) => s.carton);
   const updateCarton = useConfiguratorStore((s) => s.updateCarton);
+  const updateBlister = useConfiguratorStore((s) => s.updateCartonBlister);
   const fill = useExperienceStore((s) => s.cartonFill);
   const open = useExperienceStore((s) => s.cartonOpen);
   const setCartonOpen = useExperienceStore((s) => s.setCartonOpen);
@@ -129,13 +160,13 @@ function BoxControls() {
   return (
     <>
       <Accordion
-        title="Box"
-        icon={<Box className="size-4" />}
-        summary={`${dimensions.width} × ${dimensions.height} × ${dimensions.depth} mm · ${CARTON_FINISH_LABELS[carton.finish]}`}
+        title="Structure"
+        icon={<Ruler className={icon} />}
+        summary={`${dimensions.width} × ${dimensions.height} × ${dimensions.depth} mm · ${CARTON_EDGE_LABELS[carton.edgeStyle]} edges`}
         defaultOpen
       >
         <Button variant="outline" aria-pressed={open} onClick={() => setCartonOpen(!open)} className="w-full">
-          <Package aria-hidden className="size-4" />
+          <Package aria-hidden className={icon} />
           {open ? "Close box" : "Open box"}
         </Button>
         {(["width", "height", "depth"] as const).map((key) => (
@@ -151,20 +182,37 @@ function BoxControls() {
           />
         ))}
         <Segmented
-          legend="Surface finish"
-          value={carton.finish}
-          options={options(CARTON_FINISH_LABELS)}
-          onChange={(finish) => updateCarton({ finish })}
-        />
-        <Segmented
           legend="Edges"
           value={carton.edgeStyle}
           options={options(CARTON_EDGE_LABELS)}
           onChange={(edgeStyle) => updateCarton({ edgeStyle })}
         />
       </Accordion>
+
+      <Accordion
+        title="Materials"
+        icon={<Palette className={icon} />}
+        summary={`${CARTON_FINISH_LABELS[carton.finish]} board · ${BLISTER_FOIL_LABELS[carton.blister.foil]} foil`}
+      >
+        <Segmented
+          legend="Board finish"
+          value={carton.finish}
+          options={options(CARTON_FINISH_LABELS)}
+          onChange={(finish) => updateCarton({ finish })}
+        />
+        <Segmented
+          legend="Blister foil"
+          value={carton.blister.foil}
+          options={options(BLISTER_FOIL_LABELS)}
+          onChange={(foil) => updateBlister({ foil })}
+        />
+      </Accordion>
+
+      <LabelSection product="carton" quantity={{ label: "Count", value: `${countText.count} · ${countText.detail}` }} />
+      <TypographySection product="carton" />
+
       <TabletsSection
-        enabled
+        title="Tablet Design"
         quantity={{
           value: carton.quantity,
           min: perPack * CARTON_PACKS.min,
@@ -175,19 +223,19 @@ function BoxControls() {
           hint: fillHint,
         }}
       />
-      <TextSection product="carton" quantity={{ label: "Count", value: `${countText.count} · ${countText.detail}` }} />
     </>
   );
 }
 
-/** The customization card: accordion sections for the active product. */
+/** The customization card: context-aware sections for the active product. */
 export function ConfigurationPanel() {
   const activeProduct = useConfiguratorStore((s) => s.activeProduct);
   const resetProduct = useConfiguratorStore((s) => s.resetProduct);
 
   return (
     <div className="flex flex-col">
-      <header className="flex items-center gap-3 border-b border-line px-5 py-4">
+      {/* Pinned while the sections scroll beneath it. */}
+      <header className="sticky top-0 z-10 flex items-center gap-3 rounded-t-[1.25rem] border-b border-line bg-white/90 px-5 py-4 backdrop-blur-md">
         <Settings2 aria-hidden className="size-5 text-accent" />
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold text-ink">Customize Your Product</h2>
@@ -198,9 +246,9 @@ export function ConfigurationPanel() {
         </Button>
       </header>
       <div className="px-5">
-        {/* Keyed so each product's accordions start in their default open state. */}
+        {/* Keyed so each product's sections start in their default open state. */}
         {activeProduct === "bottle" ? <BottleControls key="bottle" /> : <BoxControls key="carton" />}
-        <Accordion title="Summary" icon={<ListChecks className="size-4" />} summary="Everything you've chosen, as text">
+        <Accordion title="Summary" icon={<ListChecks className={icon} />} summary="Everything you've chosen, as text">
           <ProductSummary />
         </Accordion>
       </div>

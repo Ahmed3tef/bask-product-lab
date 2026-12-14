@@ -49,7 +49,7 @@ export function Accordion({ title, summary, icon, defaultOpen, disabled, childre
           className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"
         />
       </summary>
-      <div className="space-y-5 pb-5">{children}</div>
+      <div className="accordion-body space-y-5 pb-5">{children}</div>
     </details>
   );
 }

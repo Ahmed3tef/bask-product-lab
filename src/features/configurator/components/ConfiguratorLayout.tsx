@@ -43,7 +43,7 @@ export function ConfiguratorLayout() {
 
       <aside
         aria-label="Customize your product"
-        className="glass-card relative z-10 m-4 lg:absolute lg:top-6 lg:right-6 lg:bottom-6 lg:m-0 lg:w-[400px] lg:overflow-y-auto"
+        className="glass-card relative z-10 m-4 lg:absolute lg:top-6 lg:right-6 lg:bottom-6 lg:m-0 lg:w-[400px] lg:overflow-y-auto lg:overscroll-contain scrollbar-soft"
       >
         <ConfigurationPanel />
       </aside>
